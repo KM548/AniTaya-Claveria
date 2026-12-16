@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "title": "AniTaya PAGASA Seasonal Rainfall Outlook (December 2026–May 2027)",
+    "study_area_and_forecast_period": "Forecast period: December 2026–May 2027. Geographic coverage: Misamis Oriental province.",
+    "historical_reference_and_pagasa_issue_date": "PAGASA seasonal climate outlook issued 25 November 2026; rainfall values are province-level for Misamis Oriental.",
+    "issue_date": "2026-11-25",
+    "geographic_coverage": "Misamis Oriental, Philippines (province-level)",
+    "notes": [
+      "The PAGASA rainfall percentage, classification, and forecast mean are province-level Misamis Oriental values, not barangay-specific forecasts.",
+      "AniTaya compares the PAGASA forecast mean with each barangay's historical average rainfall; this percentage difference does not change PAGASA's published classification.",
+      "Estimated Monthly Rainfall is an AniTaya estimate based on a barangay historical average and PAGASA percentage of normal. It is not an official PAGASA barangay forecast or a daily prediction.",
+      "PAGASA classification bands: 40% or below is Way below normal; 41%–80% is Below normal; 81%–120% is Near normal; above 120% is Above normal."
+    ]
+  },
+  "forecast_months": [
+    {
+      "Forecast month": "December 2026",
+      "Month number": 12,
+      "Rainfall % of Normal": 69.4,
+      "Classification": "Below normal",
+      "Forecast Mean Rainfall (mm)": 151.3
+    },
+    {
+      "Forecast month": "January 2027",
+      "Month number": 1,
+      "Rainfall % of Normal": 41.5,
+      "Classification": "Below normal",
+      "Forecast Mean Rainfall (mm)": 92.8
+    },
+    {
+      "Forecast month": "February 2027",
+      "Month number": 2,
+      "Rainfall % of Normal": 15.3,
+      "Classification": "Way below normal",
+      "Forecast Mean Rainfall (mm)": 27.3
+    },
+    {
+      "Forecast month": "March 2027",
+      "Month number": 3,
+      "Rainfall % of Normal": 5.4,
+      "Classification": "Way below normal",
+      "Forecast Mean Rainfall (mm)": 7.9
+    },
+    {
+      "Forecast month": "April 2027",
+      "Month number": 4,
+      "Rainfall % of Normal": 20.7,
+      "Classification": "Way below normal",
+      "Forecast Mean Rainfall (mm)": 31.1
+    },
+    {
+      "Forecast month": "May 2027",
+      "Month number": 5,
+      "Rainfall % of Normal": 84.0,
+      "Classification": "Near normal",
+      "Forecast Mean Rainfall (mm)": 126.5
+    }
+  ],
+  "historical_6_month_baseline": [],
+  "agricultural_interpretation": [
+    {
+      "Topic": "How to use this outlook",
+      "Interpretation / limitation": "Use the PAGASA classification as province-level seasonal guidance and the separate barangay historical average as local context. Check the daily outlook for short-range forecasts and actual observations."
+    }
+  ],
+  "methodology_and_limitations": [
+    {
+      "Topic": "Comparison",
+      "Details": "AniTaya percentage difference compares the published PAGASA forecast mean rainfall with the barangay historical average of complete monthly rainfall totals. It is not an official PAGASA classification."
+    },
+    {
+      "Topic": "Estimated Monthly Rainfall",
+      "Details": "The optional AniTaya estimate is the barangay historical average multiplied by PAGASA percentage of normal. Keep it separate from both source measurements and do not present it as an official barangay forecast."
+    }
+  ]
+}

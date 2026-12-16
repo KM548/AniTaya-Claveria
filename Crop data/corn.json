@@ -1,0 +1,64 @@
+{
+  "crop_name": "Corn",
+  "scientific_name": "Zea mays",
+  "crop_type": "Grain Corn",
+  "water_requirement": {
+    "min_mm_per_cycle": 500,
+    "max_mm_per_cycle": 800,
+    "min_daily_mm": 2,
+    "max_daily_mm": 8,
+    "critical_stage_min_mm": 6,
+    "critical_stage_max_mm": 8
+  },
+  "rainfall": {
+    "philippine_guide_optimum_min_mm": 400,
+    "philippine_guide_optimum_max_mm": 600
+  },
+  "dry_spell": {
+    "rainfall_threshold_mm": 1,
+    "low_risk_max_days": 3,
+    "moderate_risk_max_days": 6,
+    "high_risk_max_days": 9,
+    "very_high_risk_max_days": 14,
+    "severe_risk_min_days": 15
+  },
+  "maturity": {
+    "min_days": 90,
+    "reference_days": 125,
+    "max_days": 150
+  },
+  "temperature": {
+    "base_min_c": 8,
+    "preferred_day_min_c": 25,
+    "preferred_day_max_c": 33,
+    "preferred_night_min_c": 17,
+    "preferred_night_max_c": 23,
+    "heat_warning_c": 33,
+    "severe_heat_warning_c": 35
+  },
+  "humidity": {
+    "monitor_min_percent": 40,
+    "monitor_max_percent": 85
+  },
+  "crop_coefficient": {
+    "initial": 0.4,
+    "development": 0.8,
+    "mid_season": 1.15,
+    "late_season": 0.7
+  },
+  "critical_growth_stages": [
+    "tasseling",
+    "silking",
+    "pollination",
+    "grain_filling"
+  ],
+  "drought_sensitivity": "medium_high",
+  "waterlogging_sensitivity": "high",
+  "growth_stages": [
+    { "name": "Seedling establishment", "start_day": 0, "end_day": 14 },
+    { "name": "Vegetative growth", "start_day": 15, "end_day": 49 },
+    { "name": "Tasseling and pollination", "start_day": 50, "end_day": 70 },
+    { "name": "Grain filling and maturity", "start_day": 71, "end_day": 150 }
+  ],
+  "data_basis": "Corn values follow the profile supplied in the request; verify with local agricultural guidance."
+}

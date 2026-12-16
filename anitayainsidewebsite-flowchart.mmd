@@ -1,0 +1,78 @@
+flowchart TD
+    Start([Authenticated AniTaya website user]) --> Role{Account role}
+
+    Role -->|Farmer| FarmerLoad[Load farmer profile and workspace data]
+    Role -->|Administrator| AdminLoad[Load administrator dashboard data]
+
+    FarmerLoad --> FarmerMain[Farmer main dashboard]
+    FarmerMain --> FarmerChoice{Choose workspace}
+
+    FarmerChoice -->|Main| FarmerOverview[Weather snapshot, crop cards, and planting outlook]
+    FarmerChoice -->|Crops| CropSustainability[Crop sustainability and recommendations]
+    FarmerChoice -->|Calendar| CropCalendar[Plan crop stages and review schedule]
+    FarmerChoice -->|Notifications| Notifications[View administrator notices]
+    FarmerChoice -->|Disease reports| DiseaseReports[View or submit disease reports]
+    FarmerChoice -->|Diagnosis| Diagnosis[Upload crop image for local leaf analysis]
+    FarmerChoice -->|Profile| FarmerProfile[View profile and request edit approval]
+    FarmerChoice -->|Support| FarmerSupport[Submit support request and track status]
+
+    FarmerOverview --> FarmerMain
+    CropSustainability --> CropAction{Select crop?}
+    CropAction -->|Yes| CropCalendar
+    CropAction -->|No| FarmerMain
+    CropCalendar --> FarmerMain
+    Notifications --> FarmerMain
+
+    DiseaseReports --> ReportAction{Submit report?}
+    ReportAction -->|Yes| SaveReport[Add details and optional photo]
+    SaveReport --> DiseaseReports
+    ReportAction -->|No| FarmerMain
+
+    Diagnosis --> DiagnosisResult{Analysis result}
+    DiagnosisResult -->|Completed| ShowDiagnosis[Show diagnosis and recommendation]
+    DiagnosisResult -->|Unavailable| DiagnosisError[Show model or analysis error]
+    ShowDiagnosis --> FarmerMain
+    DiagnosisError --> Diagnosis
+
+    FarmerProfile --> ProfileEdit{Request profile edit?}
+    ProfileEdit -->|Yes| AdminApproval[Wait for administrator approval]
+    AdminApproval --> ProfileApproved{Approved?}
+    ProfileApproved -->|Yes| SaveProfile[Edit and save farmer profile]
+    ProfileApproved -->|No| FarmerProfile
+    SaveProfile --> FarmerProfile
+    ProfileEdit -->|No| FarmerMain
+
+    FarmerSupport --> SupportRequest[Submit support request]
+    SupportRequest --> SupportStatus[Track administrator response]
+    SupportStatus --> FarmerMain
+
+    AdminLoad --> AdminDashboard[Administrator dashboard]
+    AdminDashboard --> AdminChoice{Choose management section}
+
+    AdminChoice -->|Overview| AdminOverview[News and system summary]
+    AdminChoice -->|Barangays| Barangays[Manage barangay records]
+    AdminChoice -->|Crops| Crops[Manage crop sustainability data]
+    AdminChoice -->|Seasonal outlook| SeasonalOutlook[Review and manage seasonal forecasts]
+    AdminChoice -->|Weather and maps| WeatherManagement[Manage weather analysis, hourly forecasts, historical climate, and map layers]
+    AdminChoice -->|Reports| AdminReports[Review disease reports]
+    AdminChoice -->|Subscriptions| Subscriptions[Manage farmer benefit requests and package checkpoints]
+    AdminChoice -->|Profile edits| ProfileEdits[Approve or reject farmer profile edits]
+    AdminChoice -->|Users| Users[Monitor and manage users]
+    AdminChoice -->|Sources and terms| SourcesTerms[Manage data sources and Terms and Conditions]
+    AdminChoice -->|Settings| AdminSettings[Configure administrator preferences]
+
+    AdminOverview --> AdminDashboard
+    Barangays --> AdminDashboard
+    Crops --> AdminDashboard
+    SeasonalOutlook --> AdminDashboard
+    WeatherManagement --> AdminDashboard
+    AdminReports --> AdminDashboard
+    Subscriptions --> AdminDashboard
+    ProfileEdits --> AdminDashboard
+    Users --> AdminDashboard
+    SourcesTerms --> AdminDashboard
+    AdminSettings --> AdminDashboard
+
+    FarmerMain --> SignOut[Sign out]
+    AdminDashboard --> SignOut
+    SignOut --> End([Return to authentication])

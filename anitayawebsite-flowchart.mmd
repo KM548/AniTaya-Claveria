@@ -1,0 +1,75 @@
+flowchart TD
+    Start([Open AniTaya Claveria website]) --> Entry{Website route}
+
+    Entry -->|"/"| Landing[Landing page]
+    Entry -->|"/portal"| Portal[Portal page]
+    Entry -->|Reset link| ResetLink[Open password reset]
+
+    Landing --> Join[AniTayaClaveria Portal]
+    Join --> Portal
+    Landing --> LearnMore[Learn more]
+    LearnMore --> About[About AniTaya]
+    Landing --> Explore[Explore Our App]
+    Explore -.->|Not active yet| Landing
+
+    Portal --> AuthCheck{User session?}
+    AuthCheck -->|No| Auth[Authentication screen]
+    AuthCheck -->|Yes| TermsCheck{Terms accepted?}
+
+    Auth --> AuthChoice{Choose action}
+    AuthChoice -->|Sign in| Login[Enter email and password]
+    AuthChoice -->|Create account| Register[Enter farmer details]
+    AuthChoice -->|Forgot password| Forgot[Enter account email]
+
+    Login --> LoginRequest[Submit login]
+    LoginRequest --> LoginValid{Credentials valid?}
+    LoginValid -->|No| LoginError[Show login error]
+    LoginError --> Login
+    LoginValid -->|Yes| TermsCheck
+
+    Register --> RegisterRequest[Submit registration]
+    RegisterRequest --> RegisterValid{Details valid and email available?}
+    RegisterValid -->|No| RegisterError[Show registration error]
+    RegisterError --> Register
+    RegisterValid -->|Yes| SendSignupCode[EmailJS sends 6-digit code]
+    SendSignupCode --> SignupCode[Enter verification code]
+    SignupCode --> SignupCodeValid{Code correct and not expired?}
+    SignupCodeValid -->|No| SignupCodeError[Show code error]
+    SignupCodeError --> SignupCode
+    SignupCodeValid -->|Yes| CreateAccount[Create account and session]
+    CreateAccount --> TermsCheck
+
+    Forgot --> ForgotRequest[Submit email]
+    ForgotRequest --> AccountExists{Account exists?}
+    AccountExists -->|No| GenericResponse[Show privacy-safe response]
+    GenericResponse --> Auth
+    AccountExists -->|Yes| SendResetCode[EmailJS sends reset code]
+    SendResetCode --> ResetCode[Enter 6-digit code]
+    ResetCode --> ResetCodeValid{Code correct and not expired?}
+    ResetCodeValid -->|No| ResetCodeError[Show code error]
+    ResetCodeError --> ResetCode
+    ResetCodeValid -->|Yes| NewPassword[Enter and confirm new password]
+    NewPassword --> UpdatePassword[Update password and end sessions]
+    UpdatePassword --> Login
+
+    ResetLink --> ResetLinkValid{Reset token valid?}
+    ResetLinkValid -->|No| ResetLinkError[Show expired or invalid link]
+    ResetLinkError --> Auth
+    ResetLinkValid -->|Yes| NewPassword
+
+    TermsCheck -->|No| Terms[Review Terms and Conditions]
+    Terms --> AcceptTerms{Accept terms?}
+    AcceptTerms -->|No| Terms
+    AcceptTerms -->|Yes| TermsAccepted[Save acceptance]
+    TermsAccepted --> RoleCheck
+    TermsCheck -->|Yes| RoleCheck{Account role}
+
+    RoleCheck -->|Farmer| FarmerApp[Farmer dashboard]
+    RoleCheck -->|Administrator| AdminApp[Administrator dashboard]
+
+    FarmerApp --> FarmerFeatures[Weather, crop guidance, reports, requests, profile, and settings]
+    AdminApp --> AdminFeatures[Users, notices, crops, forecasts, terms, and system management]
+
+    FarmerFeatures --> SignOut[Sign out]
+    AdminFeatures --> SignOut
+    SignOut --> Auth

@@ -1,0 +1,4 @@
+{
+  "available": false,
+  "message": "Train and export the on-device leaf classifier using ml/train_leaf_model.py, then copy the exported model bundle into this directory."
+}

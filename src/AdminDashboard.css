@@ -1,0 +1,165 @@
+.app-content.admin-app-content {
+  display: block;
+  padding-left: 222px;
+}
+
+.admin-app-content .main-content {
+  max-width: none;
+  padding: 22px 24px;
+}
+
+.admin-app-content .admin-dashboard-layout {
+  display: block;
+}
+
+.admin-app-content .admin-dashboard-main {
+  min-width: 0;
+}
+
+.admin-app-content .admin-tools-sidebar {
+  position: fixed;
+  top: 72px;
+  bottom: 0;
+  left: 0;
+  z-index: 900;
+  width: 222px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding: 14px 12px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.admin-app-content .admin-navigation {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  scroll-margin-top: 16px;
+}
+
+.admin-app-content .admin-navigation-heading {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.admin-app-content .admin-navigation-heading h2 {
+  margin: 3px 0 0;
+  color: var(--text);
+  font: 700 18px "Manrope", "Segoe UI", sans-serif;
+}
+
+.admin-app-content .admin-navigation-heading > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.admin-app-content .admin-navigation-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+
+.admin-app-content .admin-navigation-grid button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--surface);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  transition: border-color .15s, background .15s;
+}
+
+.admin-app-content .admin-navigation-grid button:hover {
+  border-color: var(--accent-border);
+  background: var(--surface-alt);
+}
+
+.admin-app-content .admin-navigation-grid button.active {
+  border-color: var(--accent-border);
+  color: #315f3b;
+  background: var(--accent-soft);
+}
+
+.admin-app-content .admin-navigation-grid button:focus-visible {
+  outline: 3px solid rgba(71, 118, 75, .3);
+  outline-offset: 2px;
+}
+
+.admin-app-content .admin-navigation-icon {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 14px;
+}
+
+.admin-app-content .admin-tools-sidebar::-webkit-scrollbar {
+  width: 7px;
+}
+
+.admin-app-content .admin-tools-sidebar::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: rgba(91, 112, 82, .35);
+}
+
+@media (max-width: 860px) {
+  .app-content.admin-app-content {
+    padding-left: 0;
+  }
+
+  .admin-app-content .main-content {
+    padding: 18px 16px;
+  }
+
+  .admin-app-content .admin-tools-sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+  }
+
+  .admin-app-content .admin-navigation {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .admin-app-content .admin-navigation-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-terms-editor { display: grid; gap: 12px; }
+.admin-terms-editor > .table-note { margin: 0; }
+.admin-terms-form { display: grid; gap: 9px; }
+.admin-terms-form > label { color: var(--text); font-size: 13px; font-weight: 700; }
+.admin-terms-form textarea { width: 100%; min-width: 0; min-height: 420px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--surface); font: 13px/1.6 "Segoe UI", sans-serif; resize: vertical; }
+.admin-terms-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
+
+@media (max-width: 600px) {
+  .admin-terms-footer { align-items: stretch; flex-direction: column; }
+  .admin-terms-footer button { width: 100%; }
+}

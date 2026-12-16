@@ -1,0 +1,59 @@
+{
+  "name": "anitaya-claveria",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\" \"npm:dev:ai\"",
+    "dev:server": "node --watch --watch-path=server server/index.js",
+    "dev:client": "vite --host 0.0.0.0",
+    "dev:ai": "python -m uvicorn ai.main:app --host 127.0.0.1 --port 8000 --reload",
+    "mobile:api": "node server/index.js --api-only",
+    "mobile:api:watch": "node --watch --watch-path=server server/index.js --api-only",
+    "mobile:dev": "concurrently --kill-others-on-fail \"npm:mobile:api:watch\" \"npm:dev:ai\"",
+    "start:server": "node server/index.js",
+    "start:mobile:api": "node server/index.js --api-only",
+    "start:ai": "python -m uvicorn ai.main:app --host 127.0.0.1 --port 8000",
+    "mobile:start": "concurrently --kill-others-on-fail \"npm:start:mobile:api\" \"npm:start:ai\"",
+    "build": "tsc -b && vite build",
+    "test:crop-recommendation": "node --test server/crop-recommendation.test.js",
+    "test:crop-analysis-report": "node --test server/crop-analysis-report.test.js",
+    "test:historical-climate": "node --test server/historical-climate.test.js",
+    "test:seasonal-weather": "node --test server/seasonal-weather.test.js",
+    "start": "concurrently --kill-others-on-fail \"npm:start:server\" \"npm:start:ai\"",
+    "admin:promote": "node server/promote-admin.js",
+    "db:export-sqlite": "node server/export-sqlite-to-compass.js",
+    "db:export-mongodb": "node server/export-mongodb-to-compass.js",
+    "db:export-crop-analysis": "node server/export-crop-analysis-to-compass.js"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0",
+    "leaflet": "^1.9.4",
+    "mongodb": "^7.10.0",
+    "nodemailer": "^10.6.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-leaflet": "^5.0.0",
+    "recharts": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.9",
+    "@types/leaflet": "^1.9.20",
+    "@types/node": "^24.0.10",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "concurrently": "^9.2.0",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5"
+  }
+}

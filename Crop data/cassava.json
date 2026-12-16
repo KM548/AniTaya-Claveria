@@ -1,0 +1,63 @@
+{
+  "crop_name": "Cassava",
+  "scientific_name": "Manihot esculenta",
+  "crop_type": "Root Crop",
+  "water_requirement": {
+    "min_mm_per_cycle": 500,
+    "max_mm_per_cycle": 1000,
+    "min_daily_mm": 2,
+    "max_daily_mm": 5,
+    "critical_stage_min_mm": 5,
+    "critical_stage_max_mm": 7
+  },
+  "rainfall": {
+    "philippine_guide_optimum_min_mm": 600,
+    "philippine_guide_optimum_max_mm": 1000
+  },
+  "dry_spell": {
+    "rainfall_threshold_mm": 1,
+    "low_risk_max_days": 7,
+    "moderate_risk_max_days": 14,
+    "high_risk_max_days": 21,
+    "very_high_risk_max_days": 30,
+    "severe_risk_min_days": 31
+  },
+  "maturity": {
+    "min_days": 240,
+    "reference_days": 300,
+    "max_days": 365
+  },
+  "temperature": {
+    "base_min_c": 10,
+    "preferred_day_min_c": 25,
+    "preferred_day_max_c": 29,
+    "preferred_night_min_c": 20,
+    "preferred_night_max_c": 24,
+    "heat_warning_c": 35,
+    "severe_heat_warning_c": 40
+  },
+  "humidity": {
+    "monitor_min_percent": 40,
+    "monitor_max_percent": 85
+  },
+  "crop_coefficient": {
+    "initial": 0.3,
+    "development": 0.8,
+    "mid_season": 1.1,
+    "late_season": 0.8
+  },
+  "critical_growth_stages": [
+    "cutting_establishment",
+    "root_initiation",
+    "root_bulking"
+  ],
+  "drought_sensitivity": "low_medium",
+  "waterlogging_sensitivity": "medium",
+  "growth_stages": [
+    { "name": "Cutting establishment", "start_day": 0, "end_day": 30 },
+    { "name": "Canopy and stem growth", "start_day": 31, "end_day": 120 },
+    { "name": "Root bulking", "start_day": 121, "end_day": 240 },
+    { "name": "Root maturity and harvest", "start_day": 241, "end_day": 365 }
+  ],
+  "data_basis": "Broad planning estimates; verify crop-specific values with local agricultural guidance."
+}

@@ -1,0 +1,63 @@
+{
+  "crop_name": "Rice",
+  "scientific_name": "Oryza sativa",
+  "crop_type": "Grain Rice",
+  "water_requirement": {
+    "min_mm_per_cycle": 1000,
+    "max_mm_per_cycle": 1500,
+    "min_daily_mm": 5,
+    "max_daily_mm": 12,
+    "critical_stage_min_mm": 6,
+    "critical_stage_max_mm": 10
+  },
+  "rainfall": {
+    "philippine_guide_optimum_min_mm": 1000,
+    "philippine_guide_optimum_max_mm": 1500
+  },
+  "dry_spell": {
+    "rainfall_threshold_mm": 1,
+    "low_risk_max_days": 2,
+    "moderate_risk_max_days": 4,
+    "high_risk_max_days": 6,
+    "very_high_risk_max_days": 9,
+    "severe_risk_min_days": 10
+  },
+  "maturity": {
+    "min_days": 110,
+    "reference_days": 125,
+    "max_days": 150
+  },
+  "temperature": {
+    "base_min_c": 10,
+    "preferred_day_min_c": 25,
+    "preferred_day_max_c": 35,
+    "preferred_night_min_c": 20,
+    "preferred_night_max_c": 27,
+    "heat_warning_c": 35,
+    "severe_heat_warning_c": 38
+  },
+  "humidity": {
+    "monitor_min_percent": 50,
+    "monitor_max_percent": 90
+  },
+  "crop_coefficient": {
+    "initial": 1.05,
+    "development": 1.1,
+    "mid_season": 1.2,
+    "late_season": 0.9
+  },
+  "critical_growth_stages": [
+    "panicle_initiation",
+    "flowering",
+    "grain_filling"
+  ],
+  "drought_sensitivity": "high",
+  "waterlogging_sensitivity": "low",
+  "growth_stages": [
+    { "name": "Seedling establishment", "start_day": 0, "end_day": 20 },
+    { "name": "Tillering and stem growth", "start_day": 21, "end_day": 55 },
+    { "name": "Panicle development and flowering", "start_day": 56, "end_day": 90 },
+    { "name": "Grain filling and maturity", "start_day": 91, "end_day": 150 }
+  ],
+  "data_basis": "Broad planning estimates; water needs vary by planting method, soil, irrigation, and variety."
+}

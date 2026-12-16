@@ -1,0 +1,63 @@
+{
+  "crop_name": "Vegetables",
+  "scientific_name": "Multiple species",
+  "crop_type": "Vegetable Crop Group",
+  "water_requirement": {
+    "min_mm_per_cycle": 300,
+    "max_mm_per_cycle": 600,
+    "min_daily_mm": 2,
+    "max_daily_mm": 6,
+    "critical_stage_min_mm": 4,
+    "critical_stage_max_mm": 6
+  },
+  "rainfall": {
+    "philippine_guide_optimum_min_mm": 400,
+    "philippine_guide_optimum_max_mm": 800
+  },
+  "dry_spell": {
+    "rainfall_threshold_mm": 1,
+    "low_risk_max_days": 2,
+    "moderate_risk_max_days": 4,
+    "high_risk_max_days": 6,
+    "very_high_risk_max_days": 9,
+    "severe_risk_min_days": 10
+  },
+  "maturity": {
+    "min_days": 45,
+    "reference_days": 75,
+    "max_days": 120
+  },
+  "temperature": {
+    "base_min_c": 10,
+    "preferred_day_min_c": 18,
+    "preferred_day_max_c": 30,
+    "preferred_night_min_c": 15,
+    "preferred_night_max_c": 22,
+    "heat_warning_c": 32,
+    "severe_heat_warning_c": 35
+  },
+  "humidity": {
+    "monitor_min_percent": 40,
+    "monitor_max_percent": 85
+  },
+  "crop_coefficient": {
+    "initial": 0.6,
+    "development": 1,
+    "mid_season": 1.05,
+    "late_season": 0.95
+  },
+  "critical_growth_stages": [
+    "flowering",
+    "fruiting_or_head_formation",
+    "early_harvest_development"
+  ],
+  "drought_sensitivity": "high",
+  "waterlogging_sensitivity": "high",
+  "growth_stages": [
+    { "name": "Seedling establishment", "start_day": 0, "end_day": 21 },
+    { "name": "Leaf and stem growth", "start_day": 22, "end_day": 45 },
+    { "name": "Flowering or harvest-part development", "start_day": 46, "end_day": 75 },
+    { "name": "Harvest window", "start_day": 45, "end_day": 120 }
+  ],
+  "data_basis": "Generalized group estimates; vegetable requirements vary substantially by species and variety."
+}

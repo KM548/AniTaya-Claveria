@@ -1,0 +1,114 @@
+
+{
+  "crop_name": "Cacao",
+  "scientific_name": "Theobroma cacao",
+  "crop_type": "Perennial Fruit Crop",
+
+  "water_requirement": {
+    "min_mm_per_year": 1250,
+    "max_mm_per_year": 3000,
+    "preferred_min_mm_per_year": 1500,
+    "preferred_max_mm_per_year": 2000
+  },
+
+  "rainfall": {
+    "minimum_monthly_mm": 100,
+    "preferred_min_annual_mm": 1500,
+    "preferred_max_annual_mm": 2000,
+    "suitable_min_annual_mm": 1250,
+    "suitable_max_annual_mm": 3000
+  },
+
+  "dry_spell": {
+    "rainfall_threshold_mm_per_month": 100,
+    "preferred_max_consecutive_dry_months": 2,
+    "maximum_consecutive_dry_months": 3,
+    "high_risk_min_consecutive_dry_months": 2,
+    "severe_risk_min_consecutive_dry_months": 4,
+    "rainfall_threshold_mm_per_day": 1
+  },
+
+  "maturity": {
+    "min_days_to_first_bearing": 730,
+    "reference_days_to_first_bearing": 1095,
+    "max_days_to_first_bearing": 1825,
+    "unit": "days",
+    "note": "Bearing age varies with variety and propagation method."
+  },
+
+  "temperature": {
+    "minimum_celsius": 18,
+    "maximum_celsius": 32,
+    "preferred_min_celsius": 26,
+    "preferred_max_celsius": 27,
+    "heat_warning_celsius": 33,
+    "severe_heat_warning_celsius": 35,
+    "cold_stress_warning_celsius": 15
+  },
+
+  "humidity": {
+    "minimum_percent": 70,
+    "maximum_percent": 90,
+    "preferred_min_percent": 75,
+    "preferred_max_percent": 90
+  },
+
+  "solar_radiation": {
+    "monitor": true,
+    "note": "Evaluate solar radiation together with shade and temperature."
+  },
+
+  "wind": {
+    "monitor": true,
+    "risk": "High winds can damage branches and flowers."
+  },
+
+  "crop_coefficient": {
+    "initial": null,
+    "development": null,
+    "mid_season": null,
+    "late_season": null,
+    "note": "Use locally calibrated perennial cacao coefficients rather than corn coefficients."
+  },
+
+  "critical_growth_stages": [
+    "flowering",
+    "fruit_setting",
+    "cherelle_development",
+    "pod_development",
+    "pod_maturation"
+  ],
+
+  "drought_sensitivity": "high",
+  "waterlogging_sensitivity": "high",
+
+  "growth_stages": [
+    {
+      "name": "Seedling establishment",
+      "start_day": 0,
+      "end_day": 180
+    },
+    {
+      "name": "Vegetative establishment",
+      "start_day": 181,
+      "end_day": 730
+    },
+    {
+      "name": "Flowering and fruit setting",
+      "start_day": 731,
+      "end_day": 1095
+    },
+    {
+      "name": "Pod development and maturation",
+      "start_day": 1096,
+      "end_day": 1825
+    },
+    {
+      "name": "Productive and continuous bearing",
+      "start_day": 1826,
+      "end_day": null
+    }
+  ],
+
+  "data_basis": "Philippine Department of Agriculture Cacao Industry Roadmap, Philippine Cacao Production Guide, and International Cocoa Organization. Weather thresholds are reference values and require local calibration."
+}

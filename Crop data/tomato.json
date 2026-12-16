@@ -1,0 +1,85 @@
+{
+  "crop_name": "Tomato",
+  "scientific_name": "Solanum lycopersicum",
+  "crop_type": "Annual Fruit Vegetable",
+  "water_requirement": {
+    "min_mm_per_cycle": 400,
+    "max_mm_per_cycle": 600,
+    "min_daily_mm": 2,
+    "max_daily_mm": 6,
+    "critical_stage_min_mm": 4,
+    "critical_stage_max_mm": 6
+  },
+  "rainfall": {
+    "philippine_guide_optimum_min_mm": 400,
+    "philippine_guide_optimum_max_mm": 600
+  },
+  "dry_spell": {
+    "rainfall_threshold_mm": 1,
+    "low_risk_max_days": 2,
+    "moderate_risk_max_days": 4,
+    "high_risk_max_days": 6,
+    "very_high_risk_max_days": 9,
+    "severe_risk_min_days": 10
+  },
+  "maturity": {
+    "min_days": 60,
+    "reference_days": 90,
+    "max_days": 120
+  },
+  "temperature": {
+    "base_min_c": 10,
+    "preferred_day_min_c": 21,
+    "preferred_day_max_c": 29,
+    "preferred_night_min_c": 15,
+    "preferred_night_max_c": 20,
+    "heat_warning_c": 32,
+    "severe_heat_warning_c": 35
+  },
+  "humidity": {
+    "monitor_min_percent": 50,
+    "monitor_max_percent": 80
+  },
+  "crop_coefficient": {
+    "initial": 0.6,
+    "development": 0.9,
+    "mid_season": 1.15,
+    "late_season": 0.8
+  },
+  "critical_growth_stages": [
+    "flowering",
+    "fruit_setting",
+    "fruit_development",
+    "fruit_maturation"
+  ],
+  "drought_sensitivity": "high",
+  "waterlogging_sensitivity": "high",
+  "growth_stages": [
+    {
+      "name": "Seedling establishment",
+      "start_day": 0,
+      "end_day": 14
+    },
+    {
+      "name": "Vegetative growth",
+      "start_day": 15,
+      "end_day": 35
+    },
+    {
+      "name": "Flowering and fruit setting",
+      "start_day": 36,
+      "end_day": 55
+    },
+    {
+      "name": "Fruit development",
+      "start_day": 56,
+      "end_day": 75
+    },
+    {
+      "name": "Fruit maturation and harvesting",
+      "start_day": 76,
+      "end_day": 120
+    }
+  ],
+  "data_basis": "Generalized FAO tomato crop water requirements and agricultural production references. Values should be validated against local Philippine tomato varieties and growing conditions."
+}

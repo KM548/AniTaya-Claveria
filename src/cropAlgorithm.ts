@@ -1,8 +1,8 @@
 import type { SeasonalWeatherData } from "./weather";
-import cassavaData from "../crop data/cassava.json";
-import cornData from "../crop data/corn.json";
-import riceData from "../crop data/rice.json";
-import vegetablesData from "../crop data/vegetables.json";
+import cassavaData from "../Crop data/cassava.json";
+import cornData from "../Crop data/corn.json";
+import riceData from "../Crop data/rice.json";
+import vegetablesData from "../Crop data/vegetables.json";
 
 export type CropGrowthStage = { name: string; startDay: number; endDay: number };
 export type CropWaterRequirement = {

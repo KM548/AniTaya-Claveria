@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, typ
 import { getCropImage } from "./FarmerWorkspace";
 import type { CropAlgorithmData } from "./cropAlgorithm";
 import type { ManualSeasonalForecastJson } from "./seasonalEstimate";
-import cornCropTemplate from "../crop data/corn.json";
+import cornCropTemplate from "../Crop data/corn.json";
 import type {
   AdminBenefitAccount, AdminBenefitOption, AdminBenefitRequest, AdminBarangay, AdminCrop,
   AdminFarmerProfileEditRequest, AdminFarmerProfileHistory, AdminManualSeasonalForecast,

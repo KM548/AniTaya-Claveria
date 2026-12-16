@@ -31,6 +31,8 @@ jobs:
         run: npm ci
       - name: Build website
         run: npm run build
+      - name: Add fallback for client-side routes
+        run: cp dist/index.html dist/404.html
       - name: Upload website artifact
         uses: actions/upload-pages-artifact@v3
         with:

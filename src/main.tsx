@@ -4,7 +4,9 @@ import App, { LandingPage } from "./App";
 import "./styles.css";
 import "leaflet/dist/leaflet.css";
 
-const adminRequested = window.location.pathname.replace(/\/+$/, "") === "/admin" ||
+const routePath = window.location.pathname.replace(/\/+$/, "") || "/";
+const basePath = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const adminRequested = routePath === `${basePath}/admin` ||
   new URLSearchParams(window.location.search).has("resetToken");
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

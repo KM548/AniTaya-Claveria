@@ -101,7 +101,7 @@ export function LandingPage() {
             <small>Claveria</small>
           </span>
         </a>
-        <a className="landing-join-link" href="/admin">Administrator login</a>
+        <a className="landing-join-link" href={`${import.meta.env.BASE_URL}admin`}>Administrator login</a>
       </header>
       <main>
         <section className="landing-hero" aria-labelledby="landing-heading">
@@ -239,7 +239,7 @@ export function LandingPage() {
             <h2 id="landing-cta-heading">Explore AniTaya Claveria</h2>
             <p>Administrator access is restricted to authorized accounts.</p>
           </div>
-          <a className="landing-primary-action" href="/admin">Administrator login <span aria-hidden="true">→</span></a>
+          <a className="landing-primary-action" href={`${import.meta.env.BASE_URL}admin`}>Administrator login <span aria-hidden="true">→</span></a>
         </section>
       </main>
     </div>

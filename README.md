@@ -49,6 +49,12 @@ npm.cmd run dev
 
 The first AI-service startup downloads the model from Hugging Face and caches it locally; allow time and disk space for the initial download. `npm run dev` starts the web app, Node API, and local FastAPI model service. Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The API connects to MongoDB Atlas. Forecast, map data, and the initial model download require an internet connection.
 
+### GitHub Pages
+
+The GitHub Actions workflow builds and publishes the Vite frontend at `https://KM548.github.io/AniTaya-Claveria/`. In **Settings → Pages**, set the build and deployment source to **GitHub Actions**. The first deployment runs after pushing to `main` (or can be started from the Actions tab).
+
+GitHub Pages hosts only static files. It does not run the Express API, MongoDB, or the Python AI service, so sign-in, admin tools, and other `/api` features require deploying those services separately and configuring the frontend to use the deployed API. Use a full-stack host if you need all features on one deployment.
+
 The landing page's **Download Android App** link serves `public/downloads/AniTaya-Claveria-Android-test.apk`. This is a debug-signed test build configured for a local-network API, not a public release. Replace it with a properly signed APK configured for a publicly reachable HTTPS API before deploying the website.
 
 ### Run the mobile services without the website

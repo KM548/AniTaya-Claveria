@@ -36,8 +36,7 @@ jobs:
           case "$VITE_API_BASE_URL" in
             https://*) ;;
             *)
-              echo "::error::Set the VITE_API_BASE_URL Actions variable to the HTTPS URL of the deployed AniTaya API."
-              exit 1
+              echo "::warning::Set the VITE_API_BASE_URL Actions variable to enable API features such as administrator sign-in."
               ;;
           esac
       - name: Build website

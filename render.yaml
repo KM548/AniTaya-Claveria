@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: anitaya-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm run start:mobile:api
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_APP_ORIGINS
+        value: https://KM548.github.io
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: AnitayaclaveriaDB
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

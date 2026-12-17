@@ -55,6 +55,14 @@ The GitHub Actions workflow builds and publishes the Vite frontend at `https://K
 
 GitHub Pages hosts only static files. It does not run the Express API, MongoDB, or the Python AI service, so sign-in, admin tools, and other `/api` features require deploying those services separately and configuring the frontend to use the deployed API. Use a full-stack host if you need all features on one deployment.
 
+To enable administrator sign-in while keeping the website on GitHub Pages:
+
+1. In Render, create a **Blueprint** from this repository and deploy the `render.yaml` service. When prompted, enter the MongoDB Atlas connection string and the administrator email and password. Keep these values in Render's environment settings; never put them in the repository. The MongoDB Atlas network access rules must allow connections from Render.
+2. In GitHub, open **Settings → Secrets and variables → Actions → Variables**, add `VITE_API_BASE_URL` with the HTTPS origin Render assigned to `anitaya-api` (for example, `https://anitaya-api.onrender.com`, with no trailing slash or `/api`).
+3. Rerun **Deploy website to GitHub Pages** from the Actions tab. The workflow now stops with a clear error if that URL is missing or is not HTTPS.
+
+The API allows credentialed requests only from the GitHub Pages origin. Because GitHub Pages and Render are different sites, browsers that block third-party cookies may prevent the session cookie from persisting; for reliable sign-in across browsers, use a custom domain for the site and an API subdomain under that same domain, then update `ALLOWED_APP_ORIGINS` and `VITE_API_BASE_URL`. Render's free service may sleep when idle, so the first sign-in request after inactivity can take longer. The Python crop-analysis service is not included in this API deployment and must be deployed separately to enable crop analysis.
+
 The landing page's **Download Android App** link serves `public/downloads/AniTaya-Claveria-Android-test.apk`. This is a debug-signed test build configured for a local-network API, not a public release. Replace it with a properly signed APK configured for a publicly reachable HTTPS API before deploying the website.
 
 ### Run the mobile services without the website

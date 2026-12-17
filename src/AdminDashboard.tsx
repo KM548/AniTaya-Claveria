@@ -16,32 +16,27 @@ type AdminApi = <T>(url: string, options?: RequestInit) => Promise<T>;
 type AdminMapLayerInfo = { value: MapLayer; label: string; title: string; description: string };
 type AdminLegend = { low: string; high: string; source: string };
 
-type AdminSection = "overview" | "barangays" | "crops" | "seasonal-outlook" | "weather-analysis" | "hourly-forecast" | "historical-climate" | "seasonal-forecasts" | "reports" | "subscriptions" | "profile-edits" | "users" | "sources" | "terms" | "settings";
+type AdminSection = "home" | "overview" | "barangays" | "crops" | "seasonal-outlook" | "seasonal-forecasts" | "reports" | "subscriptions" | "profile-edits" | "users" | "sources" | "terms" | "settings";
 type AdminSearchKey = "barangays" | "crops" | "reports" | "subscriptions" | "profileEdits" | "users";
 const adminSections: { key: AdminSection; label: string }[] = [
+  { key: "home", label: "Home page" },
   { key: "overview", label: "Admin News" },
   { key: "barangays", label: "Barangays" },
   { key: "crops", label: "Crop sustainability" },
   { key: "seasonal-outlook", label: "Seasonal forecast" },
-  { key: "weather-analysis", label: "Weather analysis" },
-  { key: "hourly-forecast", label: "Hourly forecast" },
-  { key: "historical-climate", label: "Historical climate" },
   { key: "seasonal-forecasts", label: "Manual seasonal data" },
   { key: "reports", label: "Disease reports" },
-  { key: "subscriptions", label: "Subscriptions" },
   { key: "profile-edits", label: "Profile edits" },
   { key: "users", label: "Monitor users" },
   { key: "sources", label: "Data & weather maps" },
   { key: "terms", label: "Terms & Conditions" },
 ];
 const adminSectionIcons: Record<AdminSection, string> = {
+  home: "⌂",
   overview: "◷",
   barangays: "⌖",
   crops: "♧",
   "seasonal-outlook": "◡",
-  "weather-analysis": "◒",
-  "hourly-forecast": "⌁",
-  "historical-climate": "⌂",
   "seasonal-forecasts": "◡",
   reports: "⚑",
   subscriptions: "⌂",
@@ -235,7 +230,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
   const [noticeBusy, setNoticeBusy] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState("");
   const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
-  const [defaultSection, setDefaultSection] = usePreferences<AdminSection>("mw-admin-start-section", "overview");
+  const [defaultSection, setDefaultSection] = usePreferences<AdminSection>("mw-admin-start-section", "home");
   const [adminExperienceKeys, setAdminExperienceKeys] = usePreferences<AdminSection[]>(
     "mw-admin-dashboard-experiences", adminSections.map((item) => item.key));
   const visibleAdminSections = getOrderedAdminSections(adminExperienceKeys);
@@ -793,7 +788,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
               </nav>
             </aside>
             <div id="admin-dashboard-main" className="admin-dashboard-main">
-              {section === "overview" && <>
+              {section === "home" && <>
             <section className="admin-system-overview">
               <div className="panel-heading"><div><div className="eyebrow">SYSTEM OVERVIEW</div><h2>Managed service data</h2></div></div>
               <div className="admin-stat-grid admin-system-overview-grid">
@@ -1028,9 +1023,6 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
             {renderCropModelDetails}
           </section>}
           {section === "seasonal-outlook" && <div className="admin-weather-view">{renderWeatherTool("seasonal")}</div>}
-          {section === "weather-analysis" && <div className="admin-weather-view">{renderWeatherTool("analysis")}</div>}
-          {section === "hourly-forecast" && <div className="admin-weather-view">{renderWeatherTool("hourly")}</div>}
-          {section === "historical-climate" && <div className="admin-weather-view">{renderWeatherTool("historical")}</div>}
           {section === "seasonal-forecasts" && <section className="panel admin-section admin-management">
             <div className="panel-heading"><div><div className="eyebrow">MANUAL PAGASA DATA</div><h2>Manage manual seasonal forecasts</h2></div>
               <span className="count-pill">{data.manualSeasonalForecasts.length} file{data.manualSeasonalForecasts.length === 1 ? "" : "s"}</span>

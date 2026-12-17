@@ -63,7 +63,7 @@ To enable administrator sign-in while keeping the website on GitHub Pages:
 
 The API allows credentialed requests only from the GitHub Pages origin. Because GitHub Pages and Render are different sites, browsers that block third-party cookies may prevent the session cookie from persisting; for reliable sign-in across browsers, use a custom domain for the site and an API subdomain under that same domain, then update `ALLOWED_APP_ORIGINS` and `VITE_API_BASE_URL`. Render's free service may sleep when idle, so the first sign-in request after inactivity can take longer. The Python crop-analysis service is not included in this API deployment and must be deployed separately to enable crop analysis.
 
-The landing page's **Download Android App** link serves `public/downloads/AniTaya-Claveria-Android-test.apk`. This is a debug-signed test build configured for a local-network API, not a public release. Replace it with a properly signed APK configured for a publicly reachable HTTPS API before deploying the website.
+The landing page's **Download Android App** link serves `public/downloads/app-release.apk`, copied from `AnitayaClaveria Download App/app-release.apk`. Keep this release build configured for the publicly reachable HTTPS API before deploying the website.
 
 ### Run the mobile services without the website
 

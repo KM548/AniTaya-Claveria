@@ -120,9 +120,9 @@ export function LandingPage() {
             </p>
             <div className="landing-hero-actions">
               <a className="landing-primary-action"
-                href={`${import.meta.env.BASE_URL}downloads/AniTaya-Claveria-Android-test.apk`}
-                download="AniTaya-Claveria-Android-test.apk"
-                aria-label="Download the AniTaya Claveria Android test APK">
+                href={`${import.meta.env.BASE_URL}downloads/app-release.apk`}
+                download="AniTaya-Claveria.apk"
+                aria-label="Download the AniTaya Claveria Android APK">
                 Download Android App
               </a>
               <a className="landing-secondary-action" href="#landing-about">Learn more</a>

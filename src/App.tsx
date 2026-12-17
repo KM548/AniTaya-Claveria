@@ -15,6 +15,7 @@ import {
   combineSeasonalAndHistoricalClimate, HistoricalClimateOutlook,
   type HistoricalClimateData,
 } from "./historicalClimate";
+import WeatherCalculations from "./WeatherCalculations";
 import aniTayaLogo from "../images/AniTayaClaveria-Logo.png";
 import claveriaHallImage from "../images/claveria municipality hall.jpg";
 import farmerGroupImage from "../images/farmer-group.jpg";
@@ -1735,6 +1736,8 @@ function App() {
               refreshManualSeasonalForecast={refreshManualSeasonalForecast}
               terms={terms} refreshTerms={refreshTerms}
               userEmail={user.email} theme={theme} setTheme={setTheme}
+              renderWeatherCalculations={<WeatherCalculations api={api} barangays={barangays}
+                initialClimate={historicalClimate} manualForecast={manualSeasonalForecast} />}
               renderWeatherTool={(tool) => tool === "seasonal"
                 ? <SeasonalForecastView place={place} data={seasonalWeather} loading={seasonalLoading}
                   error={seasonalError} retry={() => setSeasonalRetry((value) => value + 1)} units={units}

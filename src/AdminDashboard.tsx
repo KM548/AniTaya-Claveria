@@ -16,7 +16,7 @@ type AdminApi = <T>(url: string, options?: RequestInit) => Promise<T>;
 type AdminMapLayerInfo = { value: MapLayer; label: string; title: string; description: string };
 type AdminLegend = { low: string; high: string; source: string };
 
-type AdminSection = "home" | "overview" | "barangays" | "crops" | "seasonal-outlook" | "seasonal-forecasts" | "reports" | "subscriptions" | "profile-edits" | "users" | "sources" | "terms" | "settings";
+type AdminSection = "home" | "overview" | "barangays" | "crops" | "seasonal-outlook" | "weather-calculations" | "seasonal-forecasts" | "reports" | "subscriptions" | "profile-edits" | "users" | "sources" | "terms" | "settings";
 type AdminSearchKey = "barangays" | "crops" | "reports" | "subscriptions" | "profileEdits" | "users";
 const adminSections: { key: AdminSection; label: string }[] = [
   { key: "home", label: "Home page" },
@@ -24,6 +24,7 @@ const adminSections: { key: AdminSection; label: string }[] = [
   { key: "barangays", label: "Barangays" },
   { key: "crops", label: "Crop sustainability" },
   { key: "seasonal-outlook", label: "Seasonal forecast" },
+  { key: "weather-calculations", label: "Weather calculations" },
   { key: "seasonal-forecasts", label: "Manual seasonal data" },
   { key: "reports", label: "Disease reports" },
   { key: "profile-edits", label: "Profile edits" },
@@ -37,6 +38,7 @@ const adminSectionIcons: Record<AdminSection, string> = {
   barangays: "⌖",
   crops: "♧",
   "seasonal-outlook": "◡",
+  "weather-calculations": "∑",
   "seasonal-forecasts": "◡",
   reports: "⚑",
   subscriptions: "⌂",
@@ -198,7 +200,7 @@ function historicalClimateJsonTemplate(barangayName: string) {
 }
 
 function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdmin, persistRole, refreshSystemConfig, refreshManualSeasonalForecast,
-  terms, refreshTerms, userEmail, theme, setTheme, renderWeatherTool, renderCropModelDetails }: {
+  terms, refreshTerms, userEmail, theme, setTheme, renderWeatherTool, renderWeatherCalculations, renderCropModelDetails }: {
   api: AdminApi;
   isExternalMapLayer: (layer: MapLayer) => boolean;
   mapLayers: AdminMapLayerInfo[];
@@ -213,6 +215,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
   theme: "light" | "dark";
   setTheme: (theme: "light" | "dark") => void;
   renderWeatherTool: (tool: "seasonal" | "analysis" | "hourly" | "historical") => ReactNode;
+  renderWeatherCalculations: ReactNode;
   renderCropModelDetails: ReactNode;
 }) {
   const [data, setData] = useState<AdminData | null>(null);
@@ -1023,6 +1026,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
             {renderCropModelDetails}
           </section>}
           {section === "seasonal-outlook" && <div className="admin-weather-view">{renderWeatherTool("seasonal")}</div>}
+          {section === "weather-calculations" && renderWeatherCalculations}
           {section === "seasonal-forecasts" && <section className="panel admin-section admin-management">
             <div className="panel-heading"><div><div className="eyebrow">MANUAL PAGASA DATA</div><h2>Manage manual seasonal forecasts</h2></div>
               <span className="count-pill">{data.manualSeasonalForecasts.length} file{data.manualSeasonalForecasts.length === 1 ? "" : "s"}</span>

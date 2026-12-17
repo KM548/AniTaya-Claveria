@@ -48,6 +48,10 @@ const port = Number(process.env.PORT || 3001);
 const apiOnly = process.argv.includes("--api-only");
 const apiHost = process.env.API_HOST || (apiOnly ? "0.0.0.0" : undefined);
 const isProduction = process.env.NODE_ENV === "production";
+const allowedAppOrigins = (process.env.ALLOWED_APP_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distPath = path.join(root, "dist");
 const cropAnalysisServiceUrl = new URL(
@@ -325,11 +329,12 @@ function requireSameOrigin(req, res, next) {
   const origin = req.get("origin");
   if (!origin) return next();
   const expected = `${req.protocol}://${req.get("host")}`;
+  const isAllowedAppOrigin = allowedAppOrigins.includes(origin);
   const isViteDevelopmentOrigin = !isProduction &&
     ["http://localhost:5173", "http://127.0.0.1:5173"].includes(origin);
   const isLocalDevelopmentOrigin = !isProduction &&
     /^http:\/\/(?:localhost|127\.0\.0\.1):\d{1,5}$/.test(origin);
-  if (origin !== expected && !isViteDevelopmentOrigin && !isLocalDevelopmentOrigin) {
+  if (origin !== expected && !isAllowedAppOrigin && !isViteDevelopmentOrigin && !isLocalDevelopmentOrigin) {
     return res.status(403).json({ error: "Request origin is not allowed." });
   }
   if (origin !== expected) {
@@ -840,7 +845,7 @@ async function login(req, res, requiredRole) {
   res.cookie(cookieName, session.token, {
     httpOnly: true,
     secure: isProduction,
-    sameSite: "strict",
+    sameSite: isProduction ? "none" : "strict",
     expires: new Date(session.expiresAt),
     path: "/",
   });
@@ -1041,14 +1046,14 @@ app.post("/api/auth/reset-password", authLimiter, async (req, res) => {
     throw error;
   }
 
-  res.clearCookie(cookieName, { httpOnly: true, secure: isProduction, sameSite: "strict", path: "/" });
+  res.clearCookie(cookieName, { httpOnly: true, secure: isProduction, sameSite: isProduction ? "none" : "strict", path: "/" });
   return res.json({ message: "Password reset successfully. Sign in with your new password." });
 });
 
 app.post("/api/auth/logout", (req, res) => {
   const token = req.cookies[cookieName];
   if (token) db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(token));
-  res.clearCookie(cookieName, { httpOnly: true, secure: isProduction, sameSite: "strict", path: "/" });
+  res.clearCookie(cookieName, { httpOnly: true, secure: isProduction, sameSite: isProduction ? "none" : "strict", path: "/" });
   return res.json({ status: "ok" });
 });
 

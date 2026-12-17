@@ -23,6 +23,7 @@ import tomatoImage from "../images/tomato.jpg";
 import vegetablesImage from "../images/vegetables.jpg";
 import landingDevicesImage from "../images/nara-Picsart-BackgroundRemover.png";
 import { usePreferences } from "./usePreferences";
+import { apiRequest } from "./apiClient";
 import { translate, type AppLanguage } from "./i18n";
 import {
   cardinalOrDegrees, claveriaBarangays, fetchMapWeather, fetchSeasonalWeather, fetchWeather, formatTemperature, getCondition, initialPlace,
@@ -522,14 +523,7 @@ function mapLegend(layer: MapLayer, units: Units): { low: string; high: string; 
 }
 
 async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(url, {
-    ...options,
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json", ...options.headers },
-  });
-  const data = await response.json().catch(() => ({})) as T & { error?: string };
-  if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
-  return data;
+  return apiRequest<T>(url, options);
 }
 
 function TermsAgreementGate({ user, theme, terms, termsLoading, termsError, statusLoading, statusError,

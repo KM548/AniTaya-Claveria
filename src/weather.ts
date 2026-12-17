@@ -1,3 +1,5 @@
+import { apiUrl } from "./apiClient";
+
 export type Place = {
   name: string;
   latitude: number;
@@ -232,7 +234,7 @@ export async function fetchSeasonalWeather(place: Place): Promise<SeasonalWeathe
     latitude: String(place.latitude),
     longitude: String(place.longitude),
   });
-  const response = await fetch(`/api/weather/seasonal?${params}`);
+  const response = await fetch(apiUrl(`/api/weather/seasonal?${params}`), { credentials: "include" });
   if (!response.ok) {
     const result = await response.json().catch(() => ({})) as { error?: string };
     throw new Error(result.error || `Seasonal forecast request returned ${response.status}. Please try again shortly.`);

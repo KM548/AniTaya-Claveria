@@ -21,6 +21,7 @@ import cornImage from "../images/corn.jpg";
 import riceImage from "../images/rice.jpg";
 import tomatoImage from "../images/tomato.jpg";
 import vegetablesImage from "../images/vegetables.jpg";
+import { apiRequest } from "./apiClient";
 
 export type FarmerView = "main" | "crops" | "calendar" | "notifications" | "reports" | "diagnosis";
 
@@ -539,12 +540,7 @@ function getCropCalendarSummary(result: CropAlgorithmResult): string {
 }
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers);
-  if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
-  const response = await fetch(url, { ...options, headers, credentials: "same-origin" });
-  const data = await response.json().catch(() => ({})) as T & { error?: string };
-  if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
-  return data;
+  return apiRequest<T>(url, options);
 }
 
 async function preparePhoto(file: File): Promise<string> {

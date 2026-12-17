@@ -80,6 +80,15 @@ const passwordResetEmailJsSettings = [
   process.env.EMAILJS_PUBLIC_KEY,
 ];
 const passwordResetEmailJsSettingCount = passwordResetEmailJsSettings.filter(Boolean).length;
+const registrationEmailJsTemplateId =
+  process.env.EMAILJS_REGISTRATION_TEMPLATE_ID ||
+  process.env.EMAILJS_PASSWORD_RESET_TEMPLATE_ID;
+const registrationEmailJsSettings = [
+  process.env.EMAILJS_SERVICE_ID,
+  registrationEmailJsTemplateId,
+  process.env.EMAILJS_PUBLIC_KEY,
+];
+const registrationEmailJsSettingCount = registrationEmailJsSettings.filter(Boolean).length;
 const passwordResetChallengeTtlMs = 10 * 60 * 1000;
 const cropRecommendationConfig = resolveCropRecommendationConfig();
 
@@ -105,9 +114,6 @@ if (resetMailSettingCount === resetMailSettings.length) {
 }
 
 async function sendEmailJs(templateId, templateParams) {
-  if (passwordResetEmailJsSettingCount !== passwordResetEmailJsSettings.length) {
-    throw new Error("EmailJS password reset is not configured.");
-  }
   const response = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -127,7 +133,21 @@ async function sendEmailJs(templateId, templateParams) {
 }
 
 async function sendPasswordResetVerification(email, name, code) {
+  if (passwordResetEmailJsSettingCount !== passwordResetEmailJsSettings.length) {
+    throw new Error("EmailJS password reset is not configured.");
+  }
   await sendEmailJs(process.env.EMAILJS_PASSWORD_RESET_TEMPLATE_ID, {
+    to_email: email,
+    to_name: name,
+    verification_code: code,
+  });
+}
+
+async function sendRegistrationVerification(email, name, code) {
+  if (registrationEmailJsSettingCount !== registrationEmailJsSettings.length) {
+    throw new Error("EmailJS registration is not configured.");
+  }
+  await sendEmailJs(registrationEmailJsTemplateId, {
     to_email: email,
     to_name: name,
     verification_code: code,
@@ -871,6 +891,172 @@ async function login(req, res, requiredRole) {
 
 app.post("/api/auth/login", authLimiter, (req, res) => login(req, res, "admin"));
 app.post("/api/auth/farmer-login", authLimiter, (req, res) => login(req, res, "user"));
+
+app.post("/api/auth/register", authLimiter, async (req, res) => {
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: "Enter a valid email address." });
+  }
+  if (password.length < 12 || password.length > 128) {
+    return res.status(400).json({ error: "Password must be 12–128 characters." });
+  }
+  const normalizedProfile = normalizeFarmerProfile(req.body);
+  if (normalizedProfile.error) {
+    return res.status(400).json({ error: normalizedProfile.error });
+  }
+  if (registrationEmailJsSettingCount !== registrationEmailJsSettings.length) {
+    return res.status(503).json({ error: "Registration email is not configured on this server. Contact your administrator." });
+  }
+  if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email)) {
+    return res.status(409).json({ error: "An account with this email already exists." });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const userId = randomUUID();
+  const registrationId = randomUUID();
+  const code = String(randomInt(100000, 1000000));
+  const expiresAt = new Date(Date.now() + passwordResetChallengeTtlMs).toISOString();
+  const profile = normalizedProfile.profile;
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.prepare(`
+      INSERT INTO users (id, email, password_hash, role, status, farmer_profile, phone)
+      VALUES (?, ?, ?, 'user', 'inactive', ?, ?)
+    `).run(userId, email, passwordHash, JSON.stringify(profile), profile.phone || null);
+    db.prepare(`
+      INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, challenge_id, code_hash)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(hashToken(registrationId), userId, expiresAt, registrationId, hashToken(code));
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    if (error?.code === "ERR_SQLITE_CONSTRAINT_UNIQUE") {
+      return res.status(409).json({ error: "An account with this email already exists." });
+    }
+    throw error;
+  }
+
+  try {
+    await sendRegistrationVerification(email, profile.name, code);
+  } catch (error) {
+    db.prepare("DELETE FROM users WHERE id = ?").run(userId);
+    console.error("Could not deliver a registration email.", error);
+    return res.status(502).json({ error: "The verification email could not be sent. Please try again." });
+  }
+  return res.status(202).json({
+    verificationRequired: true,
+    registrationId,
+    email,
+    expiresInSeconds: passwordResetChallengeTtlMs / 1000,
+  });
+});
+
+app.post("/api/auth/register/resend", authLimiter, async (req, res) => {
+  const registrationId = typeof req.body?.registrationId === "string" ? req.body.registrationId : "";
+  const challenge = db.prepare(`
+    SELECT c.challenge_id AS id, c.user_id AS userId, c.expires_at AS expiresAt,
+      u.email, u.role, u.status, u.farmer_profile AS farmerProfile
+    FROM password_reset_tokens c
+    JOIN users u ON u.id = c.user_id
+    WHERE c.challenge_id = ?
+  `).get(registrationId);
+  if (!challenge || challenge.role !== "user" || challenge.status !== "inactive" ||
+      challenge.expiresAt <= new Date().toISOString()) {
+    return res.status(400).json({ error: "The registration request has expired. Please create a new account." });
+  }
+  if (registrationEmailJsSettingCount !== registrationEmailJsSettings.length) {
+    return res.status(503).json({ error: "Registration email is not configured on this server. Contact your administrator." });
+  }
+  const code = String(randomInt(100000, 1000000));
+  const expiresAt = new Date(Date.now() + passwordResetChallengeTtlMs).toISOString();
+  db.prepare("UPDATE password_reset_tokens SET code_hash = ?, attempts = 0, expires_at = ? WHERE challenge_id = ?")
+    .run(hashToken(code), expiresAt, registrationId);
+  let profile = {};
+  try {
+    profile = JSON.parse(challenge.farmerProfile || "{}");
+  } catch {
+    profile = {};
+  }
+  try {
+    await sendRegistrationVerification(challenge.email, profile.name || "Farmer", code);
+  } catch (error) {
+    console.error("Could not resend a registration email.", error);
+    return res.status(502).json({ error: "The verification email could not be sent. Please try again." });
+  }
+  return res.json({ message: "A new verification code was sent.", expiresInSeconds: passwordResetChallengeTtlMs / 1000 });
+});
+
+app.post("/api/auth/register/verify", authLimiter, async (req, res) => {
+  const registrationId = typeof req.body?.registrationId === "string" ? req.body.registrationId : "";
+  const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  if (!/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: "Enter the 6-digit verification code." });
+  }
+  const challenge = db.prepare(`
+    SELECT c.challenge_id AS id, c.user_id AS userId, c.code_hash AS codeHash,
+      c.attempts, c.expires_at AS expiresAt, u.email, u.role, u.status,
+      u.favorite_location AS favoriteLocation, u.farmer_profile AS farmerProfile,
+      u.created_at AS createdAt
+    FROM password_reset_tokens c JOIN users u ON u.id = c.user_id
+    WHERE c.challenge_id = ?
+  `).get(registrationId);
+  if (!challenge || challenge.role !== "user" || challenge.status !== "inactive" ||
+      challenge.expiresAt <= new Date().toISOString()) {
+    if (challenge) db.prepare("DELETE FROM password_reset_tokens WHERE challenge_id = ?").run(challenge.id);
+    return res.status(400).json({ error: "The registration request has expired. Please create a new account." });
+  }
+  if (!codeMatches(challenge.codeHash, hashToken(code))) {
+    const attempts = challenge.attempts + 1;
+    if (attempts >= 5) db.prepare("DELETE FROM password_reset_tokens WHERE challenge_id = ?").run(challenge.id);
+    else db.prepare("UPDATE password_reset_tokens SET attempts = ? WHERE challenge_id = ?").run(attempts, challenge.id);
+    return res.status(400).json({
+      error: attempts >= 5
+        ? "Too many incorrect attempts. Please request a new verification code."
+        : "That verification code is incorrect.",
+    });
+  }
+
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const validChallenge = db.prepare(`
+      SELECT c.user_id AS userId
+      FROM password_reset_tokens c JOIN users u ON u.id = c.user_id
+      WHERE c.challenge_id = ? AND c.expires_at > ? AND u.role = 'user' AND u.status = 'inactive'
+    `).get(registrationId, new Date().toISOString());
+    if (!validChallenge) {
+      db.exec("ROLLBACK");
+      return res.status(400).json({ error: "The registration request has expired. Please create a new account." });
+    }
+    db.prepare("UPDATE users SET status = 'active' WHERE id = ?").run(validChallenge.userId);
+    db.prepare("DELETE FROM password_reset_tokens WHERE challenge_id = ?").run(registrationId);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+
+  const session = createSession(challenge.userId);
+  res.cookie(cookieName, session.token, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "strict",
+    expires: new Date(session.expiresAt),
+    path: "/",
+  });
+  return res.json({
+    user: {
+      id: challenge.userId,
+      email: challenge.email,
+      role: challenge.role,
+      favoriteLocation: challenge.favoriteLocation
+        ? JSON.parse(challenge.favoriteLocation)
+        : null,
+      farmerProfile: parseFarmerProfile(challenge.farmerProfile),
+      createdAt: challenge.createdAt,
+    },
+  });
+});
 
 app.post("/api/auth/forgot-password", forgotPasswordLimiter, async (req, res) => {
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";

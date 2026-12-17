@@ -2274,7 +2274,7 @@ function saveCropProfileFile(crop, id) {
   const slug = crop.name.trim().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `crop-${id.slice(0, 8)}`;
   const safeSlug = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(slug) ? `crop-${slug}` : slug;
-  const directory = path.join(root, "crop data");
+  const directory = path.join(root, "Crop data");
   mkdirSync(directory, { recursive: true });
 
   const matchesCropName = (fileName) => {

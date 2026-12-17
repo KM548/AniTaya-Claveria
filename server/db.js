@@ -533,7 +533,7 @@ export function seedInitialHistoricalClimate() {
 seedInitialHistoricalClimate();
 
 const cropProfiles = ["cassava", "corn", "rice", "vegetables"].map((filename) =>
-  JSON.parse(readFileSync(path.join(root, "crop data", `${filename}.json`), "utf8")),
+  JSON.parse(readFileSync(path.join(root, "Crop data", `${filename}.json`), "utf8")),
 );
 const initialCrops = cropProfiles.map((profile) => ({
   name: profile.crop_name,

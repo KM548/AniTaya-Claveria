@@ -65,7 +65,7 @@ To enable administrator sign-in while keeping the website on GitHub Pages:
 
 The API allows credentialed requests only from the frontend origin in `network.config.json` (or its `ALLOWED_APP_ORIGINS` override). Because GitHub Pages and Render are different sites, browsers that block third-party cookies may prevent the session cookie from persisting; for reliable sign-in across browsers, use a custom domain for the site and an API subdomain under that same domain, then update the network config and `VITE_API_BASE_URL`. Render's free service may sleep when idle, so the first sign-in request after inactivity can take longer. The Python crop-analysis service is not included in this API deployment and must be deployed separately to enable crop analysis.
 
-The landing page's **Download Android App** link serves `public/downloads/ATC Version10.0.apk`, copied from `AnitayaClaveria Download App/ATC Version10.0.apk`. Keep this release build configured for the publicly reachable HTTPS API before deploying the website.
+The landing page's **Download Android App** link downloads `ATC Version 10.1.apk` from the GitHub Release tagged `v10.1`. Upload the release APK as `ATC Version 10.1.apk` before deploying the website. Keep this release build configured for the publicly reachable HTTPS API.
 
 ### Run the mobile services without the website
 

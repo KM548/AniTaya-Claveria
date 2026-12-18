@@ -47,7 +47,9 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 npm.cmd run dev
 ```
 
-The first AI-service startup downloads the model from Hugging Face and caches it locally; allow time and disk space for the initial download. `npm run dev` starts the web app, Node API, and local FastAPI model service. Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The API connects to MongoDB Atlas. Forecast, map data, and the initial model download require an internet connection.
+The first AI-service startup downloads the model from Hugging Face and caches it locally; allow time and disk space for the initial download. `npm run dev` starts the Node API and local FastAPI model service, then starts Vite after the API health check succeeds. It uses `.venv` directly for Python, so activating the environment in the shell is not required. Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The API connects to MongoDB Atlas. Forecast, map data, and the initial model download require an internet connection.
+
+Local API, website, and AI-service hosts and ports, along with external API origins, are centralized in [`network.config.json`](./network.config.json). Deployment-specific values can still be supplied through environment variables such as `VITE_API_BASE_URL` and `PORT`.
 
 ### GitHub Pages
 
@@ -61,7 +63,7 @@ To enable administrator sign-in while keeping the website on GitHub Pages:
 2. In GitHub, open **Settings → Secrets and variables → Actions → Variables**, add `VITE_API_BASE_URL` with the HTTPS origin Render assigned to `anitaya-api` (for example, `https://anitaya-api.onrender.com`, with no trailing slash or `/api`).
 3. Rerun **Deploy website to GitHub Pages** from the Actions tab. If the URL is missing or is not HTTPS, the workflow warns but still deploys the static website; API features such as administrator sign-in remain unavailable until the API is configured.
 
-The API allows credentialed requests only from the GitHub Pages origin. Because GitHub Pages and Render are different sites, browsers that block third-party cookies may prevent the session cookie from persisting; for reliable sign-in across browsers, use a custom domain for the site and an API subdomain under that same domain, then update `ALLOWED_APP_ORIGINS` and `VITE_API_BASE_URL`. Render's free service may sleep when idle, so the first sign-in request after inactivity can take longer. The Python crop-analysis service is not included in this API deployment and must be deployed separately to enable crop analysis.
+The API allows credentialed requests only from the frontend origin in `network.config.json` (or its `ALLOWED_APP_ORIGINS` override). Because GitHub Pages and Render are different sites, browsers that block third-party cookies may prevent the session cookie from persisting; for reliable sign-in across browsers, use a custom domain for the site and an API subdomain under that same domain, then update the network config and `VITE_API_BASE_URL`. Render's free service may sleep when idle, so the first sign-in request after inactivity can take longer. The Python crop-analysis service is not included in this API deployment and must be deployed separately to enable crop analysis.
 
 The landing page's **Download Android App** link serves `public/downloads/ATC Version10.0.apk`, copied from `AnitayaClaveria Download App/ATC Version10.0.apk`. Keep this release build configured for the publicly reachable HTTPS API before deploying the website.
 
@@ -81,7 +83,7 @@ The mobile Crop analysis feature sends corn-leaf photos to AniTaya's FastAPI ser
 
 After an analysis, farmers can submit its photo and prediction as a community disease report. The API fills the report barangay from the signed-in farmer profile and records the model condition, confidence, possible cause, recommended next steps, and risk-reduction guidance. New reports remain pending administrator review before publication. Crop-analysis records, including photos and whether they were shared, are held in the MongoDB `crop analysis history` collection (the API also recognizes the underscore-named alias). Run `npm.cmd run db:export-crop-analysis` to export just that collection to `data/mongodb-export/crop_analysis_history.json`, or `npm.cmd run db:export-mongodb` to refresh all collection files. The targeted export writes the saved records in MongoDB Extended JSON format.
 
-By default, the AI service binds to loopback (`127.0.0.1:8000`) and needs no service token. If running it on a separate host, start Uvicorn behind a firewall and HTTPS reverse proxy (for example, `python -m uvicorn ai.main:app --host 0.0.0.0 --port 8000`), set `CROP_ANALYSIS_SERVICE_URL` to its HTTPS origin, and configure the same strong `CROP_ANALYSIS_SERVICE_TOKEN` for the Node API and AI service. Keep the service on a trusted network; the token is not intended as a substitute for network controls.
+By default, the AI service binds to the loopback host and port in `network.config.json` and needs no service token. If running it on a separate host, start Uvicorn behind a firewall and HTTPS reverse proxy, set `CROP_ANALYSIS_SERVICE_URL` to its HTTPS origin, and configure the same strong `CROP_ANALYSIS_SERVICE_TOKEN` for the Node API and AI service. Keep the service on a trusted network; the token is not intended as a substitute for network controls.
 
 The Flutter Web development app can also connect directly to the API at `http://localhost:3001`; in non-production mode, the API permits credentialed requests only from localhost and loopback origins.
 

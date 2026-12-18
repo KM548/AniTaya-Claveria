@@ -42,22 +42,24 @@ import {
 } from "./mongo-storage.js";
 import { fetchSeasonalForecast } from "./seasonal-weather.js";
 import { fetchWeatherForecast } from "./weather-forecast.js";
+import networkConfig from "../network.config.json" with { type: "json" };
 
 const app = express();
-const port = Number(process.env.PORT || 3001);
-const apiOnly = process.argv.includes("--api-only");
-const apiHost = process.env.API_HOST || (apiOnly ? "0.0.0.0" : undefined);
 const isProduction = process.env.NODE_ENV === "production";
-const allowedAppOrigins = (process.env.ALLOWED_APP_ORIGINS || "")
+const port = Number(isProduction ? process.env.PORT || networkConfig.api.port : networkConfig.api.port);
+const apiOnly = process.argv.includes("--api-only");
+const apiHost = process.env.API_HOST || (apiOnly ? networkConfig.api.bindHost : undefined);
+const allowedAppOrigins = (process.env.ALLOWED_APP_ORIGINS || networkConfig.api.allowedAppOrigins.join(","))
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distPath = path.join(root, "dist");
 const cropAnalysisServiceUrl = new URL(
-  process.env.CROP_ANALYSIS_SERVICE_URL || "http://127.0.0.1:8000",
+  process.env.CROP_ANALYSIS_SERVICE_URL ||
+    `http://${networkConfig.cropAnalysis.host}:${networkConfig.cropAnalysis.port}`,
 );
-const cropAnalysisServiceIsLoopback = ["localhost", "127.0.0.1", "[::1]"]
+const cropAnalysisServiceIsLoopback = networkConfig.client.loopbackHosts
   .includes(cropAnalysisServiceUrl.hostname);
 if (!["http:", "https:"].includes(cropAnalysisServiceUrl.protocol) ||
     cropAnalysisServiceUrl.username || cropAnalysisServiceUrl.password ||
@@ -114,7 +116,7 @@ if (resetMailSettingCount === resetMailSettings.length) {
 }
 
 async function sendEmailJs(templateId, templateParams) {
-  const response = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+  const response = await fetch(`${networkConfig.providers.emailJs}/api/v1.0/email/send`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -199,7 +201,12 @@ app.use(helmet({
       frameSrc: ["'self'", "https://embed.windy.com", "https://www.meteoblue.com"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", "data:", "blob:", "https://*.tile.openstreetmap.org", "https://tilecache.rainviewer.com", "https://maps.rainviewer.com"],
-      connectSrc: ["'self'", "https://api.open-meteo.com", "https://geocoding-api.open-meteo.com", "https://api.rainviewer.com"],
+      connectSrc: [
+        "'self'",
+        networkConfig.providers.openMeteoForecast,
+        networkConfig.providers.openMeteoGeocoding,
+        networkConfig.providers.rainViewer,
+      ],
     },
   },
 }));
@@ -351,9 +358,17 @@ function requireSameOrigin(req, res, next) {
   const expected = `${req.protocol}://${req.get("host")}`;
   const isAllowedAppOrigin = allowedAppOrigins.includes(origin);
   const isViteDevelopmentOrigin = !isProduction &&
-    ["http://localhost:5173", "http://127.0.0.1:5173"].includes(origin);
-  const isLocalDevelopmentOrigin = !isProduction &&
-    /^http:\/\/(?:localhost|127\.0\.0\.1):\d{1,5}$/.test(origin);
+    networkConfig.client.loopbackHosts.some((host) => origin === `http://${host}:${networkConfig.client.port}`);
+  const isLocalDevelopmentOrigin = !isProduction && (() => {
+    try {
+      const localOrigin = new URL(origin);
+      return localOrigin.protocol === "http:" &&
+        networkConfig.client.loopbackHosts.includes(localOrigin.hostname) &&
+        /^\d{1,5}$/.test(localOrigin.port);
+    } catch {
+      return false;
+    }
+  })();
   if (origin !== expected && !isAllowedAppOrigin && !isViteDevelopmentOrigin && !isLocalDevelopmentOrigin) {
     return res.status(403).json({ error: "Request origin is not allowed." });
   }
@@ -2915,7 +2930,7 @@ const server = apiHost
     console.log(`AniTaya API listening on ${apiHost}:${port}${apiOnly ? " (API-only)" : ""}`);
   })
   : app.listen(port, () => {
-    console.log(`AniTaya Claveria API listening on http://localhost:${port}`);
+    console.log(`AniTaya Claveria API listening on http://${networkConfig.api.localHost}:${port}`);
   });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {

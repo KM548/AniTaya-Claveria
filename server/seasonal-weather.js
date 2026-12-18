@@ -1,3 +1,5 @@
+import networkConfig from "../network.config.json" with { type: "json" };
+
 const seasonalCache = new Map();
 const seasonalRequests = new Map();
 const cacheDurationMs = 6 * 60 * 60 * 1000;
@@ -64,7 +66,7 @@ export async function fetchSeasonalForecast(latitude, longitude, fetchImpl = glo
       timezone: "auto",
     });
     const response = await fetchImpl(
-      `https://seasonal-api.open-meteo.com/v1/seasonal?${params}`,
+      `${networkConfig.providers.openMeteoSeasonal}/v1/seasonal?${params}`,
       { signal: AbortSignal.timeout(10_000) },
     );
     if (!response.ok) {

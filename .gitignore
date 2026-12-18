@@ -9,3 +9,4 @@ data/
 !.env.example
 *.tsbuildinfo
 npm-debug.log*
+/AnitayaClaveria Download App/ATC Version 10.1.apk

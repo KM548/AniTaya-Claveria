@@ -1,0 +1,26 @@
+{
+  "api": {
+    "baseUrl": "",
+    "port": 3001,
+    "bindHost": "0.0.0.0",
+    "localHost": "127.0.0.1",
+    "proxyHost": "localhost",
+    "allowedAppOrigins": ["https://KM548.github.io"]
+  },
+  "client": {
+    "host": "0.0.0.0",
+    "port": 5173,
+    "loopbackHosts": ["localhost", "127.0.0.1", "[::1]"]
+  },
+  "cropAnalysis": {
+    "host": "127.0.0.1",
+    "port": 8000
+  },
+  "providers": {
+    "openMeteoForecast": "https://api.open-meteo.com",
+    "openMeteoGeocoding": "https://geocoding-api.open-meteo.com",
+    "openMeteoSeasonal": "https://seasonal-api.open-meteo.com",
+    "rainViewer": "https://api.rainviewer.com",
+    "emailJs": "https://api.emailjs.com"
+  }
+}

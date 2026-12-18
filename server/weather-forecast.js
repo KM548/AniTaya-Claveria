@@ -1,3 +1,5 @@
+import networkConfig from "../network.config.json" with { type: "json" };
+
 const forecastCache = new Map();
 const forecastRequests = new Map();
 const cacheDurationMs = 5 * 60 * 1000;
@@ -88,7 +90,7 @@ export async function fetchWeatherForecast(
       forecast_days: "16",
     });
     const response = await fetchImpl(
-      `https://api.open-meteo.com/v1/forecast?${params}`,
+      `${networkConfig.providers.openMeteoForecast}/v1/forecast?${params}`,
       { signal: AbortSignal.timeout(15_000) },
     );
     if (!response.ok) {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import AdminDashboard from "./AdminDashboard";
+import AdminDashboard, { type AdminData, type AdminDataKey } from "./AdminDashboard";
+import networkConfig from "../network.config.json";
 import {
   Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
@@ -743,12 +744,16 @@ function App() {
   const [seasonalError, setSeasonalError] = useState("");
   const [seasonalRetry, setSeasonalRetry] = useState(0);
   const [manualSeasonalForecast, setManualSeasonalForecast] = useState<ManualSeasonalForecast | null>(null);
-  const [manualForecastLoading, setManualForecastLoading] = useState(true);
+  const [manualForecastLoading, setManualForecastLoading] = useState(false);
   const [manualForecastError, setManualForecastError] = useState("");
   const [historicalClimate, setHistoricalClimate] = useState<HistoricalClimateData | null>(null);
   const [historicalClimateLoading, setHistoricalClimateLoading] = useState(false);
   const [historicalClimateError, setHistoricalClimateError] = useState("");
   const [historicalClimateRetry, setHistoricalClimateRetry] = useState(0);
+  const [adminDataSection, setAdminDataSection] = useState<
+    "seasonal-outlook" | "weather-calculations" | "crops" | null
+  >(null);
+  const historicalClimateCache = useRef(new Map<string, HistoricalClimateData>());
   const [view, setView] = useState<View>("today");
   const [seasonalEstimateSource, setSeasonalEstimateSource] = usePreferences<SeasonalEstimateSource>(
     "mw-seasonal-estimate-source",
@@ -837,6 +842,11 @@ function App() {
   const [farmerSidebarAlertData, setFarmerSidebarAlertData] = useState<FarmerSidebarAlertData | null>(null);
   const [barangays, setBarangays] = useState<Place[]>(claveriaBarangays);
   const selectedClimateBarangay = user?.farmerProfile?.barangay?.trim() || place.name;
+  const retryHistoricalClimate = useCallback(() => {
+    historicalClimateCache.current.delete(selectedClimateBarangay);
+    setHistoricalClimate(null);
+    setHistoricalClimateRetry((value) => value + 1);
+  }, [selectedClimateBarangay]);
   const selectedClimateBarangayInfo = barangays.find((barangay) =>
     barangay.name.trim().toLocaleLowerCase() === selectedClimateBarangay.toLocaleLowerCase());
   const historicalClimateAvailable = selectedClimateBarangayInfo?.historicalClimateAvailable === true;
@@ -922,30 +932,50 @@ function App() {
       setManualForecastLoading(false);
     }
   }, []);
-  useEffect(() => { void refreshManualSeasonalForecast(); }, [refreshManualSeasonalForecast]);
+  useEffect(() => {
+    const isAdminForecastTool = user?.role === "admin" &&
+      (adminDataSection === "seasonal-outlook" || adminDataSection === "weather-calculations");
+    const shouldLoadManualForecast = isAdminForecastTool ||
+      (seasonalEstimateSource === "pagasa-manual" && view === "seasonal");
+    if (shouldLoadManualForecast) void refreshManualSeasonalForecast();
+  }, [adminDataSection, refreshManualSeasonalForecast, seasonalEstimateSource, user?.role, view]);
   useEffect(() => {
     const shouldLoadForDailyCalendar = view === "daily";
-    const shouldLoadForClimateViews = (seasonalEstimateSource === "barangay-history" ||
-      view === "farmer-crops" || user?.role === "admin") &&
-      (view === "seasonal" || view === "farmer-crops" || user?.role === "admin");
+    const isAdminClimateSection = user?.role === "admin" &&
+      (adminDataSection === "seasonal-outlook" || adminDataSection === "weather-calculations");
+    const shouldLoadForClimateViews =
+      (view === "seasonal" && seasonalEstimateSource === "barangay-history") ||
+      view === "farmer-crops" || isAdminClimateSection;
     if (!shouldLoadForDailyCalendar && !shouldLoadForClimateViews) return;
     let active = true;
-    setHistoricalClimate(null);
     setHistoricalClimateError("");
     if (!historicalClimateAvailable) {
+      historicalClimateCache.current.delete(selectedClimateBarangay);
+      setHistoricalClimate(null);
       if (!shouldLoadForDailyCalendar) {
         setHistoricalClimateError(`No historical climate dataset is available for ${selectedClimateBarangay}.`);
       }
       setHistoricalClimateLoading(false);
       return () => { active = false; };
     }
+    const cachedClimate = historicalClimateCache.current.get(selectedClimateBarangay);
+    if (cachedClimate) {
+      setHistoricalClimate(cachedClimate);
+      setHistoricalClimateLoading(false);
+      return () => { active = false; };
+    }
+    setHistoricalClimate(null);
     setHistoricalClimateLoading(true);
     void api<HistoricalClimateData>(
       `/api/seasonal-estimate/historical?barangay=${encodeURIComponent(selectedClimateBarangay)}`,
     ).then((climate) => {
-      if (active) setHistoricalClimate(climate);
+      if (active) {
+        historicalClimateCache.current.set(selectedClimateBarangay, climate);
+        setHistoricalClimate(climate);
+      }
     }).catch((error: unknown) => {
       if (active) {
+        historicalClimateCache.current.delete(selectedClimateBarangay);
         setHistoricalClimate(null);
         setHistoricalClimateError(error instanceof Error
           ? error.message
@@ -955,9 +985,10 @@ function App() {
       if (active) setHistoricalClimateLoading(false);
     });
     return () => { active = false; };
-  }, [historicalClimateAvailable, historicalClimateRetry, seasonalEstimateSource, selectedClimateBarangay, user?.role, view]);
+  }, [adminDataSection, historicalClimateAvailable, historicalClimateRetry, seasonalEstimateSource, selectedClimateBarangay, user?.role, view]);
   useEffect(() => {
-    if (seasonalEstimateSource !== "pagasa-manual" || (view !== "seasonal" && user?.role !== "admin")) return;
+    const isAdminSeasonalSection = user?.role === "admin" && adminDataSection === "seasonal-outlook";
+    if (seasonalEstimateSource !== "pagasa-manual" || (view !== "seasonal" && !isAdminSeasonalSection)) return;
     const refresh = () => {
       if (document.visibilityState === "visible") void refreshManualSeasonalForecast();
     };
@@ -972,7 +1003,7 @@ function App() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [refreshManualSeasonalForecast, seasonalEstimateSource, user?.role, view]);
+  }, [adminDataSection, refreshManualSeasonalForecast, seasonalEstimateSource, user?.role, view]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -1167,7 +1198,7 @@ function App() {
     let active = true;
     const refreshRadar = async () => {
       try {
-        const response = await fetch("https://api.rainviewer.com/public/weather-maps.json");
+        const response = await fetch(`${networkConfig.providers.rainViewer}/public/weather-maps.json`);
         if (!response.ok) throw new Error(`Radar service returned ${response.status}.`);
         const data = await response.json() as { host: string; radar?: { past?: { path: string }[] } };
         const pastFrames = data.radar?.past || [];
@@ -1207,7 +1238,8 @@ function App() {
   }, [view, needsForecastMapData, refreshMapWeather]);
 
   useEffect(() => {
-    const isAdminForecastView = user?.role === "admin";
+    const isAdminForecastView = user?.role === "admin" &&
+      (adminDataSection === "seasonal-outlook" || adminDataSection === "crops");
     if (!isAdminForecastView && view !== "seasonal" && view !== "farmer-main" && view !== "farmer-crops" && view !== "farmer-calendar") return;
     if (seasonalEstimateSource === "barangay-history" &&
         view !== "farmer-main" && view !== "farmer-calendar" && !isAdminForecastView) return;
@@ -1229,7 +1261,7 @@ function App() {
     void refresh();
     const timer = window.setInterval(() => void refresh(), 24 * 60 * 60 * 1000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [view, place, seasonalRetry, seasonalEstimateSource, user?.role]);
+  }, [adminDataSection, view, place, seasonalRetry, seasonalEstimateSource, user?.role]);
 
   const current = weather?.current;
   const daily = weather?.daily;
@@ -1591,6 +1623,68 @@ function App() {
       mapLayers: mapResult.layers,
     };
   }, []);
+  const loadAdminSection = useCallback(async (sections: AdminDataKey[]): Promise<Partial<AdminData>> => {
+    const results = await Promise.all([...new Set(sections)].map(async (section): Promise<Partial<AdminData>> => {
+      switch (section) {
+        case "users": {
+          const [users, summary] = await Promise.all([
+            api<{ users: User[] }>("/api/admin/users"),
+            api<AdminData["summary"]>("/api/admin/summary"),
+          ]);
+          return { users: users.users, summary };
+        }
+        case "notices": {
+          const [notices, summary] = await Promise.all([
+            api<{ notices: Notice[] }>("/api/admin/notices"),
+            api<AdminData["summary"]>("/api/admin/summary"),
+          ]);
+          return { notices: notices.notices, summary };
+        }
+        case "benefits": {
+          const result = await api<{
+            requests: AdminBenefitRequest[];
+            options: AdminBenefitOption[];
+            accounts: AdminBenefitAccount[];
+          }>("/api/admin/benefits");
+          return {
+            benefitRequests: result.requests,
+            benefitOptions: result.options,
+            benefitAccounts: result.accounts,
+          };
+        }
+        case "profileEdits": {
+          const result = await api<{
+            requests: AdminFarmerProfileEditRequest[];
+            history: AdminFarmerProfileHistory[];
+          }>("/api/admin/farmer-profile-edit-requests");
+          return { profileEditRequests: result.requests, profileHistory: result.history };
+        }
+        case "barangays": {
+          const result = await api<{ barangays: AdminBarangay[] }>("/api/admin/barangays");
+          return { barangays: result.barangays };
+        }
+        case "crops": {
+          const result = await api<{ crops: AdminCrop[] }>("/api/admin/crops");
+          return { crops: result.crops };
+        }
+        case "manualSeasonalForecasts": {
+          const result = await api<{ forecasts: AdminManualSeasonalForecast[] }>(
+            "/api/admin/manual-seasonal-forecasts",
+          );
+          return { manualSeasonalForecasts: result.forecasts };
+        }
+        case "reports": {
+          const result = await api<{ reports: AdminReport[] }>("/api/admin/reports");
+          return { reports: result.reports };
+        }
+        case "mapLayers": {
+          const result = await api<{ layers: AdminMapLayer[] }>("/api/admin/map-layers");
+          return { mapLayers: result.layers };
+        }
+      }
+    }));
+    return Object.assign({}, ...results);
+  }, []);
 
   const changeView = (next: View) => {
     setView(next);
@@ -1732,10 +1826,11 @@ function App() {
         <div className="app-content admin-app-content">
           <main className="main-content">
             <AdminDashboard api={api} isExternalMapLayer={isExternalMapLayer} mapLayers={mapLayers} mapLegend={mapLegend}
-              loadAdmin={loadAdmin} persistRole={persistRole} refreshSystemConfig={refreshSystemConfig}
-              refreshManualSeasonalForecast={refreshManualSeasonalForecast}
+              loadAdmin={loadAdmin} loadAdminSection={loadAdminSection}
+              persistRole={persistRole} refreshSystemConfig={refreshSystemConfig}
               terms={terms} refreshTerms={refreshTerms}
               userEmail={user.email} theme={theme} setTheme={setTheme}
+              onAdminDataSectionChange={setAdminDataSection}
               renderWeatherCalculations={<WeatherCalculations api={api} barangays={barangays}
                 initialClimate={historicalClimate} manualForecast={manualSeasonalForecast} />}
               renderWeatherTool={(tool) => tool === "seasonal"
@@ -1746,7 +1841,7 @@ function App() {
                   manualForecastError={manualForecastError} retryManualForecast={() => void refreshManualSeasonalForecast()}
                   historicalClimate={historicalClimate} historicalClimateLoading={historicalClimateLoading}
                   historicalClimateError={historicalClimateError}
-                  retryHistoricalClimate={() => setHistoricalClimateRetry((value) => value + 1)}
+                  retryHistoricalClimate={retryHistoricalClimate}
                   historicalClimateAvailable={historicalClimateAvailable} />
                 : tool === "analysis"
                   ? <AnalysisView place={place} weather={weather} units={units} windMode={windMode} />
@@ -1761,7 +1856,7 @@ function App() {
                 error={adminCropError}
                 retry={() => {
                   setSeasonalRetry((value) => value + 1);
-                  setHistoricalClimateRetry((value) => value + 1);
+                  retryHistoricalClimate();
                 }}
                 units={units} language={activeLanguage} crops={crops} dailyForecast={cropDailyForecast}
                 preferredCropName={user.farmerProfile?.preferredCrops[0] ?? null}
@@ -1895,7 +1990,7 @@ function App() {
               manualForecastError={manualForecastError} retryManualForecast={() => void refreshManualSeasonalForecast()}
               historicalClimate={historicalClimate} historicalClimateLoading={historicalClimateLoading}
               historicalClimateError={historicalClimateError}
-              retryHistoricalClimate={() => setHistoricalClimateRetry((value) => value + 1)}
+              retryHistoricalClimate={retryHistoricalClimate}
               historicalClimateAvailable={historicalClimateAvailable} />
           ) : loading && !weather ? (
             <div className="loading-panel"><div className="loading-orbit" /><strong>Loading live conditions</strong><span>Connecting to weather forecast data…</span></div>
@@ -1912,7 +2007,7 @@ function App() {
             <DailyView forecast={forecast} shortTermDaily={daily ?? null}
               historicalClimate={historicalClimate} historicalClimateLoading={historicalClimateLoading}
               historicalClimateError={historicalClimateError}
-              retryHistoricalClimate={() => setHistoricalClimateRetry((value) => value + 1)}
+              retryHistoricalClimate={retryHistoricalClimate}
               historicalClimateAvailable={historicalClimateAvailable}
               historicalClimateBarangay={selectedClimateBarangay}
               language={activeLanguage} units={units} />

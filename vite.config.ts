@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import networkConfig from "./network.config.json";
 
 export default defineConfig({
   base: process.env.GITHUB_ACTIONS === "true" ? "/AniTaya-Claveria/" : "/",
@@ -19,11 +20,13 @@ export default defineConfig({
     },
   },
   server: {
+    host: networkConfig.client.host,
+    port: networkConfig.client.port,
     watch: {
       ignored: ["**/public/downloads/**"],
     },
     proxy: {
-      "/api": "http://localhost:3001",
+      "/api": `http://${networkConfig.api.proxyHost}:${networkConfig.api.port}`,
     },
   },
 });

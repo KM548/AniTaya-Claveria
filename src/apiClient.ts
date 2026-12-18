@@ -1,5 +1,7 @@
+import networkConfig from "../network.config.json";
+
 export function apiUrl(path: string): string {
-  const baseUrl = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+  const baseUrl = (import.meta.env.VITE_API_BASE_URL || networkConfig.api.baseUrl).trim().replace(/\/+$/, "");
   if (!path.startsWith("/")) path = `/${path}`;
   return baseUrl ? `${baseUrl}${path}` : path;
 }

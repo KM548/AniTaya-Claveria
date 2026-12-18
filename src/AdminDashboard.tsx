@@ -75,6 +75,8 @@ export type AdminData = {
   mapLayers: AdminMapLayer[];
   summary: { users: { total: number; admins: number }; notices: { total: number; active: number } };
 };
+export type AdminDataKey = "users" | "notices" | "benefits" | "profileEdits" | "barangays" |
+  "crops" | "manualSeasonalForecasts" | "reports" | "mapLayers";
 
 function AdminSearchField({ label, value, onChange }: {
   label: string;
@@ -199,21 +201,22 @@ function historicalClimateJsonTemplate(barangayName: string) {
   };
 }
 
-function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdmin, persistRole, refreshSystemConfig, refreshManualSeasonalForecast,
-  terms, refreshTerms, userEmail, theme, setTheme, renderWeatherTool, renderWeatherCalculations, renderCropModelDetails }: {
+function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdmin, loadAdminSection, persistRole, refreshSystemConfig,
+  terms, refreshTerms, userEmail, theme, setTheme, onAdminDataSectionChange, renderWeatherTool, renderWeatherCalculations, renderCropModelDetails }: {
   api: AdminApi;
   isExternalMapLayer: (layer: MapLayer) => boolean;
   mapLayers: AdminMapLayerInfo[];
   mapLegend: (layer: MapLayer, units: Units) => AdminLegend;
   loadAdmin: () => Promise<AdminData>;
+  loadAdminSection: (sections: AdminDataKey[]) => Promise<Partial<AdminData>>;
   persistRole: (id: string, role: "user" | "admin") => Promise<void>;
   refreshSystemConfig: () => Promise<void>;
-  refreshManualSeasonalForecast: () => Promise<void>;
   terms: TermsDocument;
   refreshTerms: () => Promise<boolean>;
   userEmail: string;
   theme: "light" | "dark";
   setTheme: (theme: "light" | "dark") => void;
+  onAdminDataSectionChange: (section: "seasonal-outlook" | "weather-calculations" | "crops" | null) => void;
   renderWeatherTool: (tool: "seasonal" | "analysis" | "hourly" | "historical") => ReactNode;
   renderWeatherCalculations: ReactNode;
   renderCropModelDetails: ReactNode;
@@ -255,6 +258,13 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     setTermsDraft(terms.content);
     setTermsSaveMessage("");
   }, [terms.content, terms.version]);
+
+  useEffect(() => {
+    const dataSection = section === "seasonal-outlook" ||
+      section === "weather-calculations" || section === "crops" ? section : null;
+    onAdminDataSectionChange(dataSection);
+    return () => onAdminDataSectionChange(null);
+  }, [onAdminDataSectionChange, section]);
 
   function matchesSearch(key: AdminSearchKey, ...values: Array<string | number | null | undefined>) {
     const term = searchTerms[key].trim().toLocaleLowerCase();
@@ -326,26 +336,33 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     matchesSearch("users", account.email, account.role, account.status || "active", account.favoriteLocation?.name,
       account.lastSeenAt)) ?? [];
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (section?: AdminDataKey | AdminDataKey[]) => {
     setBusy(true);
     setError("");
     try {
-      setData(await loadAdmin());
+      if (section) {
+        const updatedData = await loadAdminSection(Array.isArray(section) ? section : [section]);
+        setData((current) => current ? { ...current, ...updatedData } : current);
+      } else {
+        setData(await loadAdmin());
+      }
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Could not load admin data.");
     } finally {
       setBusy(false);
     }
-  }, [loadAdmin]);
+  }, [loadAdmin, loadAdminSection]);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  async function mutate(action: () => Promise<unknown>): Promise<boolean> {
+  async function mutate(action: () => Promise<unknown>, section: AdminDataKey | AdminDataKey[], refreshConfig = false): Promise<boolean> {
     setActionBusy(true);
     setError("");
     try {
       await action();
-      await refresh();
-      await refreshSystemConfig();
+      await Promise.all([
+        refresh(section),
+        ...(refreshConfig ? [refreshSystemConfig()] : []),
+      ]);
       return true;
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "The update could not be saved.");
@@ -376,7 +393,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
       setNoticeMessage(broadcast
         ? "Notice broadcast to visitors and added to notifications."
         : "Notification published.");
-      await refresh();
+      await refresh("notices");
     } catch (problem) {
       setNoticeMessage(problem instanceof Error ? problem.message : "Could not publish notice.");
     } finally {
@@ -396,17 +413,17 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
         active: form.get("active") === "active",
         broadcast: form.get("broadcast") === "broadcast",
       }),
-    }));
+    }), "notices");
     if (saved) setEditingNoticeId(null);
   }
 
   async function deleteNotice(id: string) {
-    const deleted = await mutate(() => api(`/api/admin/notices/${encodeURIComponent(id)}`, { method: "DELETE" }));
+    const deleted = await mutate(() => api(`/api/admin/notices/${encodeURIComponent(id)}`, { method: "DELETE" }), "notices");
     if (deleted) setEditingNoticeId(null);
   }
 
   async function changeRole(id: string, role: "user" | "admin") {
-    await mutate(() => persistRole(id, role));
+    await mutate(() => persistRole(id, role), "users");
   }
 
   async function changeAccountStatus(id: string, action: "activate" | "deactivate" | "temporary-ban" | "permanent-ban") {
@@ -416,13 +433,14 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
         action,
         ...(action === "temporary-ban" ? { durationHours: banDurationHours } : {}),
       }),
-    }));
+    }), "users");
     if (saved) setEditingUserId(null);
   }
 
   async function deleteAccount(account: User) {
     if (!window.confirm(`Permanently delete the account for ${account.email}?`)) return;
-    const deleted = await mutate(() => api(`/api/admin/users/${encodeURIComponent(account.id)}`, { method: "DELETE" }));
+    const deleted = await mutate(() => api(`/api/admin/users/${encodeURIComponent(account.id)}`, { method: "DELETE" }),
+      ["users", "benefits", "profileEdits", "reports"]);
     if (deleted) setEditingUserId(null);
   }
 
@@ -437,7 +455,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     };
     const saved = await mutate(() => api(id ? `/api/admin/barangays/${encodeURIComponent(id)}` : "/api/admin/barangays", {
       method: id ? "PATCH" : "POST", body: JSON.stringify(body),
-    }));
+    }), "barangays", true);
     if (!id && saved) formElement.reset();
     if (id && saved) setEditingBarangayId(null);
   }
@@ -462,7 +480,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     const saved = await mutate(() => api(
       `/api/admin/barangays/${encodeURIComponent(item.id)}/historical-climate`,
       { method: "POST", body: JSON.stringify({ filename: file.name, dataset }) },
-    ));
+    ), "barangays", true);
     if (saved) setHistoricalClimateMessage(`Historical climate data saved for ${item.name}.`);
   }
 
@@ -472,7 +490,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     const removed = await mutate(() => api(
       `/api/admin/barangays/${encodeURIComponent(item.id)}/historical-climate`,
       { method: "DELETE" },
-    ));
+    ), "barangays", true);
     if (removed) setHistoricalClimateMessage(`Historical climate data removed for ${item.name}.`);
   }
 
@@ -497,7 +515,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     const saved = await mutate(() => api<{ id: string; fileName: string }>("/api/admin/crops/import", {
       method: "POST",
       body: JSON.stringify({ cropData, ...(id ? { id } : {}) }),
-    }));
+    }), "crops", true);
     if (saved) setCropImportMessage("Crop imported successfully. Its JSON file is saved in crop data, and the admin and farmer crop lists have been refreshed.");
   }
 
@@ -522,10 +540,9 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     const saved = await mutate(() => api<{ id: string }>("/api/admin/manual-seasonal-forecasts", {
       method: "POST",
       body: JSON.stringify({ filename: file.name, forecast }),
-    }));
+    }), "manualSeasonalForecasts");
     if (saved) {
       setManualForecastMessage(`${file.name} was added. Edit it or choose it as the forecast shown to users.`);
-      await refreshManualSeasonalForecast();
     }
   }
 
@@ -562,31 +579,28 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     const saved = await mutate(() => api(`/api/admin/manual-seasonal-forecasts/${encodeURIComponent(editingManualForecastId)}`, {
       method: "PATCH",
       body: JSON.stringify({ filename: manualForecastFilename, forecast }),
-    }));
+    }), "manualSeasonalForecasts");
     if (saved) {
       setManualForecastMessage("Manual seasonal forecast updated.");
       setEditingManualForecastId(null);
-      await refreshManualSeasonalForecast();
     }
   }
 
   async function activateManualSeasonalForecast(item: AdminManualSeasonalForecast) {
     const saved = await mutate(() => api(`/api/admin/manual-seasonal-forecasts/${encodeURIComponent(item.id)}/activate`, {
       method: "POST",
-    }));
+    }), "manualSeasonalForecasts");
     if (saved) {
       setManualForecastMessage(`${item.filename} is now displayed to users.`);
-      await refreshManualSeasonalForecast();
     }
   }
 
   async function hideManualSeasonalForecast(item: AdminManualSeasonalForecast) {
     const hidden = await mutate(() => api(`/api/admin/manual-seasonal-forecasts/${encodeURIComponent(item.id)}/hide`, {
       method: "POST",
-    }));
+    }), "manualSeasonalForecasts");
     if (hidden) {
       setManualForecastMessage(`${item.filename} is hidden from users.`);
-      await refreshManualSeasonalForecast();
     }
   }
 
@@ -594,13 +608,13 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     const deleted = await removeItem(
       `/api/admin/manual-seasonal-forecasts/${encodeURIComponent(item.id)}`,
       `manual seasonal forecast "${item.filename}"`,
+      "manualSeasonalForecasts",
     );
     if (deleted) {
       setManualForecastMessage(item.active
         ? `${item.filename} was deleted. The next available forecast is now displayed to users.`
         : `${item.filename} was deleted.`);
       if (editingManualForecastId === item.id) setEditingManualForecastId(null);
-      await refreshManualSeasonalForecast();
     }
   }
 
@@ -632,17 +646,17 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     const saved = await mutate(() => api(`/api/admin/crops/${encodeURIComponent(id)}/image`, {
       method: "PUT",
       body: JSON.stringify({ image }),
-    }));
+    }), "crops", true);
     if (saved) setCropImportMessage("Crop image saved and refreshed on both dashboards.");
   }
 
-  async function setVisibility(url: string, active: boolean): Promise<boolean> {
-    return mutate(() => api(url, { method: "PATCH", body: JSON.stringify({ active }) }));
+  async function setVisibility(url: string, active: boolean, section: AdminDataKey, refreshConfig = false): Promise<boolean> {
+    return mutate(() => api(url, { method: "PATCH", body: JSON.stringify({ active }) }), section, refreshConfig);
   }
 
-  async function removeItem(url: string, label: string): Promise<boolean> {
+  async function removeItem(url: string, label: string, section: AdminDataKey, refreshConfig = false): Promise<boolean> {
     if (!window.confirm(`Permanently delete ${label}?`)) return false;
-    return mutate(() => api(url, { method: "DELETE" }));
+    return mutate(() => api(url, { method: "DELETE" }), section, refreshConfig);
   }
 
   async function updateReportStatus(report: AdminReport, status: AdminReport["status"]) {
@@ -652,7 +666,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
         barangay: report.barangay, crop: report.crop, variety: report.variety,
         symptoms: report.symptoms, diagnosis: report.diagnosis, status,
       }),
-    }));
+    }), "reports");
   }
 
   async function updateBenefit(id: string, update: {
@@ -660,7 +674,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
   }) {
     await mutate(() => api(`/api/admin/benefits/${encodeURIComponent(id)}`, {
       method: "PATCH", body: JSON.stringify(update),
-    }));
+    }), "benefits");
   }
 
   async function updateBenefitOption(event: FormEvent<HTMLFormElement>, option: AdminBenefitOption) {
@@ -670,7 +684,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     const saved = await mutate(() => api(`/api/admin/benefit-options/${encodeURIComponent(option.category)}`, {
       method: "PATCH",
       body: JSON.stringify({ costCredits: Number(form.get("costCredits")) }),
-    }));
+    }), "benefits");
     if (saved) setBenefitAdminMessage(`${option.category} support cost saved.`);
   }
 
@@ -687,7 +701,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
         operation: form.get("operation"),
         amount: Number(form.get("amount")),
       }),
-    }));
+    }), "benefits");
     if (saved) {
       formElement.reset();
       setCreditTarget("all");
@@ -698,13 +712,13 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
   async function updateProfileEditRequest(id: string, status: "approved" | "rejected") {
     await mutate(() => api(`/api/admin/farmer-profile-edit-requests/${encodeURIComponent(id)}`, {
       method: "PATCH", body: JSON.stringify({ status }),
-    }));
+    }), "profileEdits");
   }
 
   async function updateMapLayer(id: MapLayer, active: boolean) {
     await mutate(() => api(`/api/admin/map-layers/${encodeURIComponent(id)}`, {
       method: "PATCH", body: JSON.stringify({ active }),
-    }));
+    }), "mapLayers", true);
   }
 
   async function moveMapLayer(id: MapLayer, offset: -1 | 1) {
@@ -720,7 +734,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
     [order[from], order[to]] = [order[to], order[from]];
     await mutate(() => api("/api/admin/map-layers/order", {
       method: "PATCH", body: JSON.stringify({ order }),
-    }));
+    }), "mapLayers", true);
   }
 
   async function saveTerms(event: FormEvent<HTMLFormElement>) {
@@ -911,11 +925,11 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
                       <label>Longitude<input name="longitude" type="number" step="any" defaultValue={item.longitude} required /></label>
                       <button className="primary-button" disabled={actionBusy}>Save changes</button>
                       <button type="button" className="text-button" disabled={actionBusy} onClick={async () => {
-                        const saved = await setVisibility(`/api/admin/barangays/${encodeURIComponent(item.id)}`, !item.active);
+                        const saved = await setVisibility(`/api/admin/barangays/${encodeURIComponent(item.id)}`, !item.active, "barangays", true);
                         if (saved) setEditingBarangayId(null);
                       }}>{item.active ? "Hide barangay" : "Show barangay"}</button>
                       <button type="button" className="danger-text" disabled={actionBusy} onClick={async () => {
-                        const deleted = await removeItem(`/api/admin/barangays/${encodeURIComponent(item.id)}`, item.name);
+                        const deleted = await removeItem(`/api/admin/barangays/${encodeURIComponent(item.id)}`, item.name, "barangays", true);
                         if (deleted) setEditingBarangayId(null);
                       }}>Delete barangay</button>
                       <button type="button" className="text-button" disabled={actionBusy} onClick={() => setEditingBarangayId(null)}>Cancel</button>
@@ -994,7 +1008,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
                               }} />
                           </label>
                           {cropImage && <button type="button" className="danger-text" disabled={actionBusy}
-                            onClick={() => void removeItem(`/api/admin/crops/${encodeURIComponent(crop.id)}/image`, `the ${crop.name} image`)}>Delete image</button>}
+                            onClick={() => void removeItem(`/api/admin/crops/${encodeURIComponent(crop.id)}/image`, `the ${crop.name} image`, "crops", true)}>Delete image</button>}
                           <small>JPEG, PNG, or WebP · max 450 KB</small>
                         </div>
                       </div>
@@ -1013,8 +1027,8 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
                         summary: crop.summary,
                         note: crop.note,
                       })}>Download crop JSON</button>
-                    <button type="button" className="text-button" disabled={actionBusy} onClick={() => void setVisibility(`/api/admin/crops/${encodeURIComponent(crop.id)}`, !crop.active)}>{crop.active ? "Hide from crop sustainability" : "Show on crop sustainability"}</button>
-                    <button type="button" className="danger-text" disabled={actionBusy} onClick={() => void removeItem(`/api/admin/crops/${encodeURIComponent(crop.id)}`, crop.name)}>Delete crop</button>
+                    <button type="button" className="text-button" disabled={actionBusy} onClick={() => void setVisibility(`/api/admin/crops/${encodeURIComponent(crop.id)}`, !crop.active, "crops", true)}>{crop.active ? "Hide from crop sustainability" : "Show on crop sustainability"}</button>
+                    <button type="button" className="danger-text" disabled={actionBusy} onClick={() => void removeItem(`/api/admin/crops/${encodeURIComponent(crop.id)}`, crop.name, "crops", true)}>Delete crop</button>
                   </div>
                 </div>
               </details>
@@ -1101,7 +1115,7 @@ function AdminDashboard({ api, isExternalMapLayer, mapLayers, mapLegend, loadAdm
                       const select = event.currentTarget;
                       const action = select.value;
                       if (action === "delete") {
-                        void removeItem(`/api/admin/reports/${encodeURIComponent(report.id)}`, "this disease report")
+                        void removeItem(`/api/admin/reports/${encodeURIComponent(report.id)}`, "this disease report", "reports")
                           .then((deleted) => { if (!deleted) select.value = report.status; });
                       } else if (action === "pending" || action === "published" || action === "hidden") {
                         void updateReportStatus(report, action);

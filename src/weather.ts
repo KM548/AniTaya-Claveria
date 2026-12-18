@@ -1,3 +1,4 @@
+import networkConfig from "../network.config.json";
 import { apiUrl } from "./apiClient";
 
 export type Place = {
@@ -222,7 +223,7 @@ export async function fetchWeather(place: Place): Promise<WeatherData> {
     timezone: "auto",
     forecast_days: "16",
   });
-  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+  const response = await fetch(`${networkConfig.providers.openMeteoForecast}/v1/forecast?${params}`);
   if (!response.ok) throw new Error(`Weather provider returned ${response.status}. Please try again shortly.`);
   const data = await response.json() as WeatherData & { error?: boolean; reason?: string };
   if (data.error) throw new Error(data.reason || "Weather data is temporarily unavailable.");
@@ -274,7 +275,7 @@ export async function fetchMapWeather(barangays: Place[] = claveriaBarangays): P
     forecast_hours: "6",
     timezone: "Asia/Manila",
   });
-  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+  const response = await fetch(`${networkConfig.providers.openMeteoForecast}/v1/forecast?${params}`);
   if (!response.ok) throw new Error(`Weather map data returned ${response.status}. Please try again shortly.`);
   const result = await response.json() as {
     error?: boolean;

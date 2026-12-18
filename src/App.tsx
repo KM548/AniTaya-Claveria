@@ -124,7 +124,7 @@ export function LandingPage() {
               <a className="landing-primary-action"
                 href="https://github.com/KM548/AniTaya-Claveria/releases/download/v10.1/ATC%20Version%2010.1.apk"
                 aria-label="Download the AniTaya Claveria Android APK">
-                Download Android App
+                Download ATC Version 10.1 APK
               </a>
               <a className="landing-secondary-action" href="#landing-about">Learn more</a>
             </div>
